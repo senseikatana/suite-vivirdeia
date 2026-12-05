@@ -7,6 +7,104 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.4.1] - 2026-12-05
+
+Maintenance release with 1 change.
+
+- ♻️ refactor(architecture): add singleton facades and optional layers `d6472b5`
+  - `AGENTS.md`
+  - `ARCHITECTURE.md`
+  - `README.md`
+  - `src/Features/Activity/ActivityService.ts`
+  - `src/Features/Activity/README.md`
+  - `src/Features/Activity/index.ts`
+  - `src/Features/Assistant/Adapters/KnowledgeAdapter.ts`
+  - `src/Features/Assistant/README.md`
+  - `src/Features/Assistant/UseCases/RunAssistant.ts`
+  - `src/Features/Assistant/index.ts`
+  - `src/Features/CRM/README.md`
+  - `src/Features/CRM/index.ts`
+  - `src/Features/Dashboard/DashboardService.ts`
+  - `src/Features/Dashboard/README.md`
+  - `src/Features/Dashboard/index.ts`
+  - `src/Features/Knowledge/README.md`
+  - `src/Features/Knowledge/index.ts`
+  - `src/Features/Projects/README.md`
+  - `src/Features/Projects/index.ts`
+  - `src/Features/README.md`
+  - `src/Features/Support/Adapters/Assistant/AiSupportAssistant.ts`
+  - `src/Features/Support/README.md`
+  - `src/Features/Support/index.ts`
+  - `src/Features/Tools/Definitions/README.md`
+  - `src/Features/Tools/Definitions/ads-spy.ts`
+  - `src/Features/Tools/Definitions/brand-kit.ts`
+  - `src/Features/Tools/Definitions/index.ts`
+  - `src/Features/Tools/Definitions/landing-analyzer.ts`
+  - `src/Features/Tools/Definitions/names.ts`
+  - `src/Features/Tools/Definitions/presupuestos.ts`
+  - `src/Features/Tools/Definitions/pricer.ts`
+  - `src/Features/Tools/Definitions/prospector.ts`
+  - `src/Features/Tools/Definitions/rentabilidad.ts`
+  - `src/Features/Tools/Definitions/roadmap-scoper.ts`
+  - `src/Features/Tools/Definitions/security-check.ts`
+  - `src/Features/Tools/README.md`
+  - `src/Features/Tools/definitions/README.md`
+  - `src/Features/Tools/definitions/ads-spy.ts`
+  - `src/Features/Tools/definitions/brand-kit.ts`
+  - `src/Features/Tools/definitions/index.ts`
+  - `src/Features/Tools/definitions/landing-analyzer.ts`
+  - `src/Features/Tools/definitions/names.ts`
+  - `src/Features/Tools/definitions/presupuestos.ts`
+  - `src/Features/Tools/definitions/pricer.ts`
+  - `src/Features/Tools/definitions/prospector.ts`
+  - `src/Features/Tools/definitions/rentabilidad.ts`
+  - `src/Features/Tools/definitions/roadmap-scoper.ts`
+  - `src/Features/Tools/definitions/security-check.ts`
+  - `src/Features/Tools/index.ts`
+  - `src/Features/Webhooks/README.md`
+  - `src/Features/Webhooks/index.ts`
+  - `src/layouts/BaseLayout.astro`
+  - `src/pages/api/assistant/context.ts`
+  - `src/pages/api/assistant/index.ts`
+  - `src/pages/api/assistant/save.ts`
+  - `src/pages/api/crm/[table].ts`
+  - `src/pages/api/events/emit.ts`
+  - `src/pages/api/health.ts`
+  - `src/pages/api/integrations/webhook.ts`
+  - `src/pages/api/knowledge/[id].ts`
+  - `src/pages/api/knowledge/index.ts`
+  - `src/pages/api/projects/[id].ts`
+  - `src/pages/api/projects/index.ts`
+  - `src/pages/api/public/conversations/[id]/handoff.ts`
+  - `src/pages/api/public/conversations/[id]/messages.ts`
+  - `src/pages/api/public/conversations/index.ts`
+  - `src/pages/api/team/conversations/[id].ts`
+  - `src/pages/api/team/conversations/index.ts`
+  - `src/pages/api/telegram/index.ts`
+  - `src/pages/api/tools/[slug].ts`
+  - `src/pages/api/tools/index.ts`
+  - `src/pages/assistant.astro`
+  - `src/pages/campaigns.astro`
+  - `src/pages/clients.astro`
+  - `src/pages/contacts.astro`
+  - `src/pages/index.astro`
+  - `src/pages/mi-actividad.astro`
+  - `src/pages/projects.astro`
+  - `src/pages/projects/[id].astro`
+  - `src/pages/settings/webhooks.astro`
+  - `src/pages/support.astro`
+  - `src/pages/team.astro`
+  - `src/pages/tools/[slug].astro`
+  - `src/pages/tools/catalog.astro`
+  - `wiki/01-arquitectura.md`
+  - `wiki/02-desarrollo-local.md`
+  - `wiki/13-arquitectura-por-features.md`
+- 🚀 feat(definitions): add activeCount, addSample and AnswerError `7340d4a`
+- 📝 docs(architecture): point to the new handoff rules path `ede5fe2`
+- ♻️ refactor(architecture): adopt feature slices with clean boundaries `123fbf1`
+- 🐛 fix(security): enforce team authorization and fail-closed Telegram webhook `882f167`
+- 📝 docs(security): document secret hygiene, evidence and rotation `5199486`
+
 ## [0.4.0] - 2026-12-05
 
 Highlights: feat(definitions): add activeCount, addSample and AnswerError and fix(security): enforce team authorization and fail-closed Telegram webhook, plus 7 more changes.
