@@ -17,6 +17,17 @@ artifacts/
 .env.*
 !.env.example
 .env.production
+# Wrangler dev secrets (locales). La plantilla .example sí se versiona.
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Material criptográfico y secretos locales: nunca versionar.
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
 
 # workers (motor backend compartido)
 workers/.dev.vars

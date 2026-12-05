@@ -1,0 +1,20 @@
+# Configuración local de GitGuardian shield (ggshield).
+# Esquema oficial v2: https://docs.gitguardian.com/ggshield-docs/configuration
+#
+# Este fichero NO contiene secretos: solo excluye falsos positivos conocidos y
+# justificados. El escaneo real lo hacen `ggshield` (local/CI) y el
+# secret-scanning nativo de GitHub.
+version: 2
+
+secret:
+  # Rutas excluidas del escaneo. GitGuardian recomienda ignorar por ruta los
+  # fixtures y la documentación que muestran cadenas con forma de secreto.
+  ignored_paths:
+    # Placeholder de documentación: muestra la forma de una cadena de conexión
+    # de Neon (`postgresql://user:pass@ep-xxx-...`) para que el lector sepa
+    # rellenar su `.env`. No es una credencial real ni se conecta a nada.
+    - "wiki/03-variables-de-entorno.md"
+
+    # Vector de prueba del cifrado AES-256-GCM: un texto plano ficticio usado
+    # para comprobar el roundtrip cifrar/descifrar. No es una API key válida.
+    - "workers/test/crypto.test.ts"

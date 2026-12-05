@@ -1,0 +1,30 @@
+# Dependabot: actualizaciones automáticas de dependencias y Actions.
+# Docs: https://docs.github.com/code-security/dependabot/dependabot-version-updates
+#
+# Ecosistema `npm`: Bun consume `package.json`/`bun.lock` y Dependabot resuelve
+# las dependencias declaradas con el ecosistema npm. Si en el futuro se adopta
+# soporte nativo de `bun` estable, basta con cambiar `npm` por `bun`.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    groups:
+      # Agrupa parches/menores para reducir ruido de PRs.
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    labels:
+      - "dependencies"
+      - "security"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "ci"

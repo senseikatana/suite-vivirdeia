@@ -24,7 +24,7 @@ Telegram.
 | [08 · i18n e interfaz](./08-i18n-e-interfaz.md)                         | Enrutado de idiomas, traducciones, sidebar y temas.            |
 | [09 · Base de datos](./09-base-de-datos.md)                             | Tablas, relaciones, migraciones y búsqueda full-text.          |
 | [10 · API HTTP](./10-api-http.md)                                       | Endpoints, autenticación, cuerpos y errores.                   |
-| [11 · Seguridad](./11-seguridad.md)                                     | Sesión, aislamiento por `owner_id`, cifrado y cabeceras.       |
+| [11 · Seguridad](./11-seguridad.md)                                     | Sesión, `owner_id`, cifrado, cabeceras y secretos.             |
 | [12 · Operación y troubleshooting](./12-operacion-y-troubleshooting.md) | Runbooks, logs, diagnóstico y errores comunes.                 |
 
 ## Estado verificado
