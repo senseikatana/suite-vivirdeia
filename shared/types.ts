@@ -10,7 +10,7 @@
  */
 
 /** Proveedores de IA soportados por el cliente modular. */
-export type AIProvider = "openai" | "groq" | "anthropic" | "ollama";
+export type AIProvider = "openai" | "groq" | "anthropic" | "ollama" | "radium";
 
 /** Mensaje en el formato estándar de chat (compatible con todos los providers). */
 export interface ChatMessage {

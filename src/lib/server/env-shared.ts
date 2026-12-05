@@ -12,10 +12,79 @@ export interface ServerEnv extends ToolEnv {
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL: string;
   APP_ORIGIN: string;
+  APP_ORIGIN_REMOTE?: string;
   SECRETS_KEY: string;
 }
 
 export type EnvRecord = Record<string, string | undefined>;
+
+/** Tolera variantes de la plantilla (`radium-ai` → `radium`). */
+function normalizeProvider(value: string | undefined): string {
+  const normalized = (value ?? "ollama").trim().toLowerCase();
+  if (normalized === "radium-ai" || normalized === "radiumai") {
+    return "radium";
+  }
+  return normalized;
+}
+
+/** Base URL de Radium sin secretos y forzando HTTPS en hosts remotos. */
+function radiumBaseUrl(env: ServerEnv): string {
+  const raw =
+    env.RADIUM_BASE_URL?.trim() ||
+    env.RADIUM_URL?.trim() ||
+    "https://api.radium.cloud/v1";
+  try {
+    const url = new URL(raw);
+    const localHosts = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+    if (url.protocol === "http:" && !localHosts.has(url.hostname)) {
+      url.protocol = "https:";
+      return url.toString().replace(/\/+$/, "");
+    }
+  } catch {
+    // URL inválida: se muestra tal cual.
+  }
+  return raw.replace(/\/+$/, "");
+}
+
+/** Resumen legible del proveedor de IA activo (para salud y ajustes). */
+export function describeAI(env: ServerEnv): {
+  provider: string;
+  model: string;
+  url: string;
+} {
+  switch (normalizeProvider(env.AI_PROVIDER)) {
+    case "radium":
+      return {
+        provider: "radium",
+        model: env.RADIUM_MODEL ?? "hal-2.0",
+        url: radiumBaseUrl(env),
+      };
+    case "openai":
+      return {
+        provider: "openai",
+        model: env.OPENAI_MODEL ?? "gpt-4o-mini",
+        url: env.OPENAI_BASE_URL ?? "https://api.openai.com/v1",
+      };
+    case "groq":
+      return {
+        provider: "groq",
+        model: env.GROQ_MODEL ?? "llama-3.3-70b-versatile",
+        url: "https://api.groq.com/openai/v1",
+      };
+    case "anthropic":
+      return {
+        provider: "anthropic",
+        model: env.ANTHROPIC_MODEL ?? "claude-3-5-haiku-latest",
+        url: "https://api.anthropic.com/v1",
+      };
+    default:
+      return {
+        provider: "ollama",
+        model: env.OLLAMA_MODEL ?? "qwen2.5-coder:7b",
+        url: env.OLLAMA_URL ?? "http://localhost:11434",
+      };
+  }
+}
 
 export function buildServerEnv(
   read: (name: string) => string | undefined,
@@ -25,6 +94,7 @@ export function buildServerEnv(
     BETTER_AUTH_SECRET: read("BETTER_AUTH_SECRET") ?? "",
     BETTER_AUTH_URL: read("BETTER_AUTH_URL") ?? "",
     APP_ORIGIN: read("APP_ORIGIN") ?? "",
+    APP_ORIGIN_REMOTE: read("APP_ORIGIN_REMOTE"),
     SECRETS_KEY: read("SECRETS_KEY") ?? "",
 
     AI_PROVIDER: read("AI_PROVIDER") ?? "ollama",
@@ -33,6 +103,10 @@ export function buildServerEnv(
     OPENAI_API_KEY: read("OPENAI_API_KEY"),
     OPENAI_MODEL: read("OPENAI_MODEL"),
     OPENAI_BASE_URL: read("OPENAI_BASE_URL"),
+    RADIUM_API_KEY: read("RADIUM_API_KEY"),
+    RADIUM_MODEL: read("RADIUM_MODEL"),
+    RADIUM_BASE_URL: read("RADIUM_BASE_URL"),
+    RADIUM_URL: read("RADIUM_URL"),
     GROQ_API_KEY: read("GROQ_API_KEY"),
     GROQ_MODEL: read("GROQ_MODEL"),
     ANTHROPIC_API_KEY: read("ANTHROPIC_API_KEY"),

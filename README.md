@@ -44,9 +44,6 @@ Ver [`ARCHITECTURE.md`](./ARCHITECTURE.md) para el diseño completo y la guía d
 | `bun build`                    | Build SSR local a `./dist` (Neon/Ollama)    |
 | `bun run build:worker`         | Build SSR para Cloudflare a `./dist-worker` |
 | `bun run deploy`               | Build Worker + deploy a producción          |
-| `bun run deploy:static`        | Build SPA estática + deploy (alternativa)   |
-| `bun run build:static`         | Build 100% estático a `./dist-static`       |
-| `bun run preview:static`       | Sirve `dist-static/` en localhost:4322      |
 | `cd workers && bun run dev`    | Worker Hono aislado en localhost:8787       |
 | `cd workers && bun run deploy` | Despliega el Worker Hono a Cloudflare       |
 
@@ -65,6 +62,7 @@ bunx wrangler secret put BETTER_AUTH_SECRET
 bunx wrangler secret put SECRETS_KEY
 bunx wrangler secret put BETTER_AUTH_URL     # https://suite.senseikatana.com
 bunx wrangler secret put APP_ORIGIN          # https://suite.senseikatana.com
+bunx wrangler secret put APP_ORIGIN_REMOTE   # https://suite.senseikatana.com (opcional)
 ```
 
 Los secretos persisten por nombre de Worker entre deploys. No se declaran en
@@ -95,8 +93,30 @@ bun run deploy
 El Worker no puede alcanzar un Ollama en `localhost`. Para que el asistente y
 las herramientas funcionen en el dominio, configura un proveedor en la nube.
 
-**TokenHarbor (gateway compatible con OpenAI).** Una sola clave `thk_live_…`
-para OpenAI, Anthropic, DeepSeek, Qwen, Gemini, etc. En `.env` local:
+**Radium AI Cloud (proveedor por defecto de la plantilla).** Habla el wire
+format de OpenAI, así que reutiliza el driver compatible. En `.env` local:
+
+```dotenv
+AI_PROVIDER=radium
+RADIUM_BASE_URL=https://api.radium.cloud/v1
+RADIUM_API_KEY=sk-...
+RADIUM_MODEL=hal-1.0
+```
+
+Y en el Worker de producción:
+
+```bash
+bunx wrangler secret put AI_PROVIDER       --name suite-vivirdeia   # radium
+bunx wrangler secret put RADIUM_BASE_URL   --name suite-vivirdeia   # https://api.radium.cloud/v1
+bunx wrangler secret put RADIUM_API_KEY    --name suite-vivirdeia   # sk-...
+bunx wrangler secret put RADIUM_MODEL      --name suite-vivirdeia   # p. ej. hal-1.0
+```
+
+`RADIUM_BASE_URL` se fuerza a HTTPS cuando el host es remoto para no enviar la
+API key en claro. `RADIUM_URL` se acepta como alias.
+
+**Cualquier gateway compatible con OpenAI.** Para OpenAI, TokenHarbor,
+OpenRouter, vLLM, etc. usa `AI_PROVIDER=openai`:
 
 ```dotenv
 AI_PROVIDER=openai
@@ -105,17 +125,7 @@ OPENAI_API_KEY=thk_live_...
 OPENAI_MODEL=deepseek-v4.1-flash:free
 ```
 
-Y en el Worker de producción:
-
-```bash
-bunx wrangler secret put AI_PROVIDER        --name suite-vivirdeia   # openai
-bunx wrangler secret put OPENAI_BASE_URL    --name suite-vivirdeia   # https://tokenharbor.ai/v1
-bunx wrangler secret put OPENAI_API_KEY     --name suite-vivirdeia   # thk_live_...
-bunx wrangler secret put OPENAI_MODEL       --name suite-vivirdeia   # p. ej. deepseek-v4.1-flash:free
-```
-
-`OPENAI_BASE_URL` sirve para cualquier gateway OpenAI (TokenHarbor, OpenRouter,
-vLLM…). Sin `OPENAI_BASE_URL` se usa `https://api.openai.com/v1`.
+Sin `OPENAI_BASE_URL` se usa `https://api.openai.com/v1`.
 
 Con OpenAI o Groq directos:
 
@@ -145,41 +155,3 @@ curl -X PUT "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/workers/
   -H "content-type: application/json" \
   -d '{"environment":"production","hostname":"suite.senseikatana.com","service":"suite-vivirdeia","zone_id":"<ZONE_ID>","zone_name":"senseikatana.com"}'
 ```
-
-## Modo estático (alternativa sin servidor)
-
-El build estático (`astro.config.static.mjs` + `static-src/`) publica la suite
-como SPA: no hay API ni base de datos. Sirve para cualquier hosting de archivos.
-
-- **Auth local:** crear cuenta en `/register`. Usuarios y sesión viven en
-  `localStorage` (hash SHA-256 con sal). No es seguridad real: cualquiera con
-  acceso al navegador puede leer los datos.
-- **Datos locales:** proyectos, CRM (`clients`/`contacts`/`campaigns`) y
-  actividad se guardan en `localStorage`, aislados por usuario. Desde
-  **Ajustes → Datos locales** puedes exportarlos a JSON o borrarlos.
-- **API simulada:** `static-src/lib/api-shim.ts` intercepta `fetch("/api/*")` y
-  responde con el registry real de herramientas (`workers/src/lib/tools`). Los
-  componentes Vue existentes funcionan sin cambios.
-- **IA:** el navegador llama directamente al proveedor configurado en Ajustes
-  (Ollama/OpenAI/Groq/Anthropic). En una página HTTPS, Ollama en
-  `http://localhost:11434` queda bloqueado por contenido mixto: expón Ollama con
-  un túnel HTTPS o usa un proveedor en la nube. Para Ollama en local:
-  `OLLAMA_ORIGINS="*" ollama serve`.
-- **Contexto:** `AGENTS.md`, `README.md` y `ARCHITECTURE.md` se incrustan en el
-  bundle con `?raw`; el asistente los lee sin `node:fs`.
-
-```bash
-bun run deploy:static    # build + wrangler deploy (sustituye el Worker SSR)
-```
-
-> Desplegar el modo estático sobre el mismo Worker reemplaza el SSR: la auth
-> pasa a `localStorage` y los datos de Neon dejan de ser accesibles. Para volver
-> al SSR, ejecuta `bun run deploy`.
-
-### Surge
-
-```bash
-bun run deploy:surge    # build + surge dist-static/ suite.senseikatana.com
-```
-
-Surge usa `200.html` como fallback de SPA; el script de build lo genera.

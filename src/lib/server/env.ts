@@ -1,6 +1,7 @@
 import { buildServerEnv, type EnvRecord, type ServerEnv } from "./env-shared";
 
 export type { ServerEnv } from "./env-shared";
+export { describeAI } from "./env-shared";
 
 /**
  * Entorno del servidor en desarrollo local (adaptador Node).

@@ -30,8 +30,10 @@ function createSuiteAuth(env: Bindings) {
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
     database: drizzleAdapter(db, { provider: "pg", schema }),
-    // Origen del frontend (cross-origin: Pages → Workers).
-    trustedOrigins: [env.APP_ORIGIN],
+    // Orígenes del frontend (local y dominio de producción).
+    trustedOrigins: [env.APP_ORIGIN, env.APP_ORIGIN_REMOTE].filter(
+      (origin): origin is string => Boolean(origin),
+    ),
     emailAndPassword: {
       enabled: true,
       // Ajusta a tu dominio real en producción.

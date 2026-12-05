@@ -1,9 +1,10 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import SettingsPanel from "@/components/SettingsPanel.vue";
-import { getEnv } from "@/lib/server/env";
+import { describeAI, getEnv } from "@/lib/server/env";
 
 const env = getEnv(Astro.locals);
+const ai = describeAI(env);
 const user = Astro.locals.user;
 
 if (!user) {
@@ -27,9 +28,9 @@ if (!user) {
       client:load
       user={{ name: user.name, email: user.email }}
       ai={{
-        provider: env.AI_PROVIDER ?? "ollama",
-        model: env.OLLAMA_MODEL ?? "—",
-        url: env.OLLAMA_URL ?? "",
+        provider: ai.provider,
+        model: ai.model,
+        url: ai.url,
       }}
     />
   </div>

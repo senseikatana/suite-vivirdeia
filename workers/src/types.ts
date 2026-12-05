@@ -20,4 +20,10 @@ export interface Bindings extends ToolEnv {
   BETTER_AUTH_URL: string;
   /** Origen del frontend (Pages) para CORS + trustedOrigins. */
   APP_ORIGIN: string;
+
+  /**
+   * Origen público de producción. Se acepta además de `APP_ORIGIN` para
+   * permitir el dominio propio (p. ej. https://suite.senseikatana.com).
+   */
+  APP_ORIGIN_REMOTE?: string;
 }

@@ -12,6 +12,7 @@ import { createOpenAIDriver } from "./providers/openai";
 import { createGroqDriver } from "./providers/groq";
 import { createAnthropicDriver } from "./providers/anthropic";
 import { createOllamaDriver } from "./providers/ollama";
+import { createRadiumDriver } from "./providers/radium";
 
 /**
  * Cliente de IA modular.
@@ -23,7 +24,7 @@ import { createOllamaDriver } from "./providers/ollama";
  * Ninguna herramienta cambia.
  */
 export function createAIClient(env: ToolEnv): AICapability {
-  const provider = (env.AI_PROVIDER ?? "openai") as AIProvider;
+  const provider = normalizeProvider(env.AI_PROVIDER);
 
   let driver: ProviderDriver;
   switch (provider) {
@@ -39,11 +40,26 @@ export function createAIClient(env: ToolEnv): AICapability {
     case "ollama":
       driver = createOllamaDriver(env);
       break;
+    case "radium":
+      driver = createRadiumDriver(env);
+      break;
     default:
       throw new Error(`AI_PROVIDER desconocido: ${String(provider)}`);
   }
 
   return buildCapability(driver);
+}
+
+/**
+ * Normaliza el nombre del proveedor para tolerar variantes de la plantilla
+ * (p. ej. `radium-ai` → `radium`). Si no se configura, OpenAI es el defecto.
+ */
+function normalizeProvider(value: string | undefined): AIProvider {
+  const normalized = (value ?? "openai").trim().toLowerCase();
+  if (normalized === "radium-ai" || normalized === "radiumai") {
+    return "radium";
+  }
+  return normalized as AIProvider;
 }
 
 /** Envuelve un driver en la interfaz de alto nivel `AICapability`. */

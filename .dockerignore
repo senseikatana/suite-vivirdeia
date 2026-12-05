@@ -1,0 +1,21 @@
+# Nunca empaquetar secretos en una imagen o artefacto.
+.env
+.env.*
+!.env.example
+workers/.env
+workers/.env.*
+workers/.dev.vars
+workers/.dev.vars.*
+!workers/.dev.vars.example
+
+# Artefactos de build (pueden contener variables inlined de builds antiguos).
+dist
+dist-worker
+.astro
+.wrangler
+workers/.wrangler
+
+# Dependencias y metadatos
+node_modules
+.git
+.github

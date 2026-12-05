@@ -17,18 +17,33 @@ interface ImportMetaEnv {
   readonly BETTER_AUTH_URL: string;
   readonly BETTER_AUTH_SECRET: string;
   readonly APP_ORIGIN: string;
+  /** Origen público de producción (dominio propio). */
+  readonly APP_ORIGIN_REMOTE?: string;
 
   // Cifrado de secretos (webhooks)
   readonly SECRETS_KEY: string;
 
   // IA (Ollama local por defecto)
-  readonly AI_PROVIDER: "openai" | "groq" | "anthropic" | "ollama" | undefined;
+  readonly AI_PROVIDER:
+    | "openai"
+    | "groq"
+    | "anthropic"
+    | "ollama"
+    | "radium"
+    | "radium-ai"
+    | undefined;
   readonly OLLAMA_URL?: string;
   readonly OLLAMA_MODEL?: string;
   readonly OPENAI_API_KEY?: string;
   readonly OPENAI_MODEL?: string;
   /** Base URL compatible con OpenAI (p. ej. https://tokenharbor.ai/v1). */
   readonly OPENAI_BASE_URL?: string;
+  /** Radium (gateway compatible con OpenAI). */
+  readonly RADIUM_API_KEY?: string;
+  readonly RADIUM_MODEL?: string;
+  readonly RADIUM_BASE_URL?: string;
+  /** Alias aceptado en `.env` (la plantilla usa `RADIUM_URL`). */
+  readonly RADIUM_URL?: string;
   readonly GROQ_API_KEY?: string;
   readonly GROQ_MODEL?: string;
   readonly ANTHROPIC_API_KEY?: string;

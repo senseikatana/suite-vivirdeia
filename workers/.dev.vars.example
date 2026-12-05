@@ -16,9 +16,12 @@ DATABASE_URL=postgresql://user:pass@ep-xxx.us-east-2.aws.neon.tech/neondb?sslmod
 APP_ORIGIN=http://localhost:4321
 
 # --- IA (cliente modular) ---
-AI_PROVIDER=openai
-OPENAI_API_KEY=sk-...
-OPENAI_MODEL=gpt-4o-mini
+# Proveedor: ollama | openai | groq | anthropic | radium
+AI_PROVIDER=radium
+# Radium AI Cloud (HTTPS obligatorio en hosts remotos)
+RADIUM_BASE_URL=https://api.radium.cloud/v1
+RADIUM_API_KEY=sk-...
+RADIUM_MODEL=hal-1.0
 # Gateway compatible con OpenAI (TokenHarbor, OpenRouter...)
 # OPENAI_BASE_URL=https://tokenharbor.ai/v1
 

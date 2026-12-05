@@ -8,7 +8,7 @@ export type WireMessage = ChatMessage;
  * Normaliza la respuesta al shape `AICompletionText`.
  */
 export interface ProviderDriver {
-  readonly provider: "openai" | "groq" | "anthropic" | "ollama";
+  readonly provider: "openai" | "groq" | "anthropic" | "ollama" | "radium";
   /** Modelo por defecto si no se pasa uno por llamada. */
   readonly defaultModel: string;
   complete(

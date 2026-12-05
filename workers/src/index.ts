@@ -13,7 +13,10 @@ const app = new Hono<{ Bindings: Bindings }>();
 app.use(
   "*",
   cors({
-    origin: (origin, c) => (origin === c.env.APP_ORIGIN ? origin : null),
+    origin: (origin, c) =>
+      origin === c.env.APP_ORIGIN || origin === c.env.APP_ORIGIN_REMOTE
+        ? origin
+        : null,
     credentials: true,
     allowHeaders: ["Content-Type", "Authorization"],
     allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],

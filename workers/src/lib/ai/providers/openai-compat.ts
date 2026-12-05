@@ -7,7 +7,7 @@ import { AIProviderError } from "../driver";
  * Lo comparten OpenAI y Groq (mismo contrato HTTP).
  */
 export function createOpenAICompatibleDriver(
-  provider: "openai" | "groq",
+  provider: "openai" | "groq" | "radium",
   cfg: ProviderConfig,
 ): ProviderDriver {
   return {
