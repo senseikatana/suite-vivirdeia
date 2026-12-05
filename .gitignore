@@ -1,24 +1,19 @@
-# build output
-dist/
-
-# generated types
-.astro/
-
-# dependencies
 node_modules/
+dist/
+docs/
 
-# logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
+.astro/
+.cline/
+.vscode/
 
 # environment variables
 .env
+.env.*
+!.env.example
 .env.production
 
-# macOS-specific files
-.DS_Store
-
-# jetbrains setting folder
-.idea/
+# workers (el grueso de ignores está en workers/.gitignore)
+workers/.dev.vars
+workers/.dev.vars.*
+!workers/.dev.vars.example
+workers/.wrangler/

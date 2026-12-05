@@ -1,0 +1,30 @@
+# Variables de entorno para `wrangler dev` (NO se suben al repo).
+# En producción usa `wrangler secret put <NOMBRE>` para cada secreto.
+
+# --- Auth (Better Auth) ---
+# URL pública del Worker (en local http://localhost:8787, en prod https://<nombre>.workers.dev)
+BETTER_AUTH_URL=http://localhost:8787
+# Generar con: openssl rand -base64 32
+BETTER_AUTH_SECRET=cambia-este-secreto-por-uno-de-32-bytes
+
+# --- Base de datos (Neon) ---
+# Usa la cadena POOLED de Neon (con ?sslmode=require). Driver HTTP, sin TCP.
+DATABASE_URL=postgresql://user:pass@ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require
+
+# --- CORS / orígenes confiables ---
+# Origen del frontend (Cloudflare Pages / local Astro). No es secreto, puede ir en vars.
+APP_ORIGIN=http://localhost:4321
+
+# --- IA (cliente modular) ---
+AI_PROVIDER=openai
+OPENAI_API_KEY=sk-...
+OPENAI_MODEL=gpt-4o-mini
+
+# GROQ_API_KEY=gsk_...
+# GROQ_MODEL=llama-3.3-70b-versatile
+
+# ANTHROPIC_API_KEY=sk-ant-...
+# ANTHROPIC_MODEL=claude-3-5-haiku-latest
+
+# OLLAMA_URL=http://localhost:11434
+# OLLAMA_MODEL=llama3.2

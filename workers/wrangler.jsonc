@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mi-suite-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "AI_PROVIDER": "openai",
+    "APP_ORIGIN": "http://localhost:4321",
+  },
+  "observability": {
+    "enabled": true,
+  },
+}

@@ -1,46 +1,30 @@
-# Astro Starter Kit: Basics
+# Mi Suite
 
-```sh
-bun create astro@latest -- --template basics
-```
+Clon funcional (legítimo, para uso personal y demostración técnica) de una suite
+SaaS de herramientas de IA para agencias. Stack propio, arquitectura limpia, sin
+marcas ni prompts propietarios de terceros.
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+- **Frontend:** Astro 7 (estático, Cloudflare Pages) + View Transitions (`ClientRouter`) + islas Vue 3 + shadcn-vue / Tailwind v4.
+- **Backend:** Cloudflare Workers + Hono. Auth (Better Auth), IA y base de datos.
+- **Base de datos:** Neon (Postgres serverless) vía Drizzle + driver HTTP.
+- **IA:** cliente modular (OpenAI / Groq / Anthropic / Ollama) por `AI_PROVIDER`.
 
-## 🚀 Project Structure
+Ver [`ARCHITECTURE.md`](./ARCHITECTURE.md) para el diseño completo y la guía de setup.
 
-Inside of your Astro project, you'll see the following folders and files:
+## Estructura rápida
 
 ```text
-/
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
+.
+├── src/          # Frontend Astro (islas, layouts, páginas)
+├── workers/      # Backend Hono (auth, IA, DB, registry de herramientas)
+└── shared/       # Contrato TypeScript compartido (sin runtime)
 ```
 
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
+## Comandos
 
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `bun install`             | Installs dependencies                            |
-| `bun dev`             | Starts local dev server at `localhost:4321`      |
-| `bun build`           | Build your production site to `./dist/`          |
-| `bun preview`         | Preview your build locally, before deploying     |
-| `bun astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `bun astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+| Comando                        | Acción                           |
+| :----------------------------- | :------------------------------- |
+| `bun dev`                      | Frontend Astro en localhost:4321 |
+| `bun build`                    | Build estático a `./dist`        |
+| `cd workers && bun run dev`    | Worker Hono en localhost:8787    |
+| `cd workers && bun run deploy` | Desplegar el Worker a Cloudflare |

@@ -1,0 +1,23 @@
+import type { ToolEnv } from "./lib/types";
+
+/**
+ * Bindings del Worker: variables de entorno + secretos disponibles en `c.env`.
+ *
+ * `ToolEnv` (en `lib/types.ts`) declara las variables del cliente de IA
+ * (OPENAI_API_KEY, GROQ_*, ...) como opcionales; aquí se convierten en
+ * obligatorias según la configuración de despliegue.
+ *
+ * Ejecuta `bun run cf-typegen` tras tocar wrangler.jsonc para regenerar
+ * `worker-configuration.d.ts`.
+ */
+export interface Bindings extends ToolEnv {
+  /** Cadena de conexión POOLED de Neon (driver HTTP). */
+  DATABASE_URL: string;
+
+  // --- Better Auth ---
+  BETTER_AUTH_SECRET: string;
+  /** URL pública de este Worker (p. ej. https://mi-suite-api.workers.dev). */
+  BETTER_AUTH_URL: string;
+  /** Origen del frontend (Pages) para CORS + trustedOrigins. */
+  APP_ORIGIN: string;
+}

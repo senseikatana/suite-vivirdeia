@@ -1,11 +1,21 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
-
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import Layout from "../layouts/Layout.astro";
+import ThemeToggle from "../islands/ThemeToggle.vue";
 ---
 
-<Layout>
-	<Welcome />
+<Layout title="Mi Suite — Inicio">
+	<header class="flex items-center justify-between px-6 py-4">
+		<span class="text-sm font-medium text-muted-foreground">Mi Suite</span>
+		<ThemeToggle client:load />
+	</header>
+	<main class="grid min-h-[60vh] place-items-center px-6">
+		<section class="max-w-2xl text-center">
+			<p class="mb-3 text-sm font-medium text-muted-foreground">Scaffold listo</p>
+			<h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Mi Suite</h1>
+			<p class="mt-4 text-lg text-muted-foreground">
+				Clon funcional de una suite SaaS de herramientas IA. Catálogo, Wizard
+				genérico y herramientas se montan en la siguiente fase.
+			</p>
+		</section>
+	</main>
 </Layout>
