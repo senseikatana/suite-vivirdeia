@@ -1,0 +1,99 @@
+name: Security
+
+# Escaneo de secretos y auditoría de dependencias.
+# No requiere secretos para ejecutarse: si falta GITGUARDIAN_API_KEY, el job
+# de GitGuardian se omite limpiamente y el resto (bun audit) sigue.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Principio de mínimo privilegio: solo lectura del repositorio.
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Escaneo de secretos con GitGuardian.
+  #    Para activarlo: Settings > Secrets and variables > Actions > New
+  #    repository secret, nombre GITGUARDIAN_API_KEY (scope `scan`).
+  #    Sin la clave, el paso se marca como omitido y el job pasa.
+  # ---------------------------------------------------------------------------
+  gitguardian:
+    name: GitGuardian secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (historial completo)
+        uses: actions/checkout@v4
+        with:
+          # Necesario para escanear todos los commits del push/PR.
+          fetch-depth: 0
+
+      - name: Detectar si hay API key
+        id: gg_key
+        env:
+          GITGUARDIAN_API_KEY: ${{ secrets.GITGUARDIAN_API_KEY }}
+        run: |
+          if [ -n "${GITGUARDIAN_API_KEY}" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=GitGuardian::GITGUARDIAN_API_KEY no configurada; se omite el escaneo de secretos."
+          fi
+
+      - name: GitGuardian scan
+        if: steps.gg_key.outputs.present == 'true'
+        uses: GitGuardian/ggshield-action@v1
+        env:
+          GITHUB_PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_PUSH_BASE_SHA: ${{ github.event.base }}
+          GITHUB_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GITGUARDIAN_API_KEY: ${{ secrets.GITGUARDIAN_API_KEY }}
+
+  # ---------------------------------------------------------------------------
+  # 2. Auditoría de dependencias (CVEs conocidas) con el auditor nativo de Bun.
+  # ---------------------------------------------------------------------------
+  dependency-audit:
+    name: Dependency audit (bun)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Instalar (lockfile congelado)
+        run: bun install --frozen-lockfile
+
+      - name: bun audit
+        run: bun audit
+
+  # ---------------------------------------------------------------------------
+  # 3. Endurecimiento del repo: .env ignorado/600, sin ficheros sensibles
+  #    versionados ni patrones de secretos en ficheros trackeados.
+  # ---------------------------------------------------------------------------
+  repo-hardening:
+    name: Repo hardening checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Instalar (lockfile congelado)
+        run: bun install --frozen-lockfile
+
+      - name: security:scan
+        run: bun run security:scan

@@ -21,6 +21,7 @@
     "auth:generate": "bunx @better-auth/cli@latest generate --config workers/better-auth.config.ts --output workers/src/db/schema.ts",
     "typecheck:worker": "tsc -p workers/tsconfig.json --noEmit",
     "release:assets": "bash scripts/release-assets.sh",
+    "security:scan": "bash scripts/security-scan.sh",
     "format": "prettier --write .",
     "lint": "eslint .",
     "prepare": "husky"
