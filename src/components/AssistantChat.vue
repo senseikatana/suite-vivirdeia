@@ -15,6 +15,10 @@ interface ChatMessage {
 
 interface ContextInfo {
   project: { used: boolean; files: { name: string; chars: number }[] };
+  knowledge?: {
+    used: boolean;
+    docs: { title: string; score: number }[];
+  };
   site?: {
     used: boolean;
     url: string;
@@ -26,14 +30,20 @@ interface ContextInfo {
 }
 
 const props = withDefaults(
-  defineProps<{ compact?: boolean; starter?: string }>(),
-  { compact: false, starter: "" },
+  defineProps<{
+    compact?: boolean;
+    starter?: string;
+    floating?: boolean;
+    page?: { path?: string; title?: string };
+  }>(),
+  { compact: false, starter: "", floating: false, page: undefined },
 );
 
 const messages = ref<ChatMessage[]>([]);
 const draft = ref(props.starter);
 const manualUrl = ref("");
 const useProject = ref(true);
+const useKnowledge = ref(true);
 const loading = ref(false);
 const error = ref<string | null>(null);
 const context = ref<ContextInfo | null>(null);
@@ -75,7 +85,7 @@ const starters = [
 const emptyHint = computed(() =>
   props.compact
     ? "Pregunta lo que necesites: la idea más pequeña basta."
-    : "Escríbeme la idea más pequeña que tengas. Si pegas la URL de una web existente, la leeré para guiar el rediseño.",
+    : "Escríbeme la idea más pequeña que tengas. Si pegas la URL de una web existente, la leeré para guiar el rediseño. También uso tu base de conocimiento.",
 );
 
 onMounted(() => {
@@ -110,6 +120,8 @@ async function send() {
         messages: messages.value,
         url: effectiveUrl.value || undefined,
         useProjectContext: useProject.value,
+        useKnowledge: useKnowledge.value,
+        page: props.page,
       }),
     });
 
@@ -229,6 +241,16 @@ function reset() {
           >
           AGENTS.md / README.md
         </label>
+        <label
+          class="flex cursor-pointer items-center gap-1.5 text-[11px] text-muted-foreground"
+        >
+          <input
+            v-model="useKnowledge"
+            type="checkbox"
+            class="h-3.5 w-3.5 accent-foreground"
+          >
+          Conocimiento
+        </label>
         <button
           v-if="hasConversation"
           type="button"
@@ -245,7 +267,11 @@ function reset() {
       ref="scroller"
       class="space-y-4 overflow-y-auto px-4 py-4"
       :class="
-        compact ? 'max-h-[24rem] min-h-[15rem]' : 'max-h-[60vh] min-h-[22rem]'
+        floating
+          ? 'min-h-0 flex-1'
+          : compact
+            ? 'max-h-[24rem] min-h-[15rem]'
+            : 'max-h-[60vh] min-h-[22rem]'
       "
     >
       <div
@@ -340,6 +366,14 @@ function reset() {
         class="rounded-full border border-border px-2 py-0.5"
       >
         contexto: {{ context.project.files.map((f) => f.name).join(" · ") }}
+      </span>
+      <span
+        v-if="context.knowledge?.used"
+        class="rounded-full border border-border px-2 py-0.5"
+        :title="context.knowledge.docs.map((d) => d.title).join('\n')"
+      >
+        conocimiento:
+        {{ context.knowledge.docs.map((d) => d.title).join(" · ") }}
       </span>
       <span
         v-if="context.site"

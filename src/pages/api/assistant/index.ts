@@ -13,6 +13,13 @@ const BodySchema = z.object({
   messages: z.array(MessageSchema).min(1).max(20),
   url: z.string().max(2_048).optional(),
   useProjectContext: z.boolean().optional(),
+  useKnowledge: z.boolean().optional(),
+  page: z
+    .object({
+      path: z.string().max(2_048).optional(),
+      title: z.string().max(300).optional(),
+    })
+    .optional(),
 });
 
 function createApp(locals: App.Locals) {
@@ -39,9 +46,12 @@ function createApp(locals: App.Locals) {
 
     try {
       const result = await runAssistant(c.env, {
+        userId,
         messages: parsed.data.messages,
         url: parsed.data.url,
         useProjectContext: parsed.data.useProjectContext,
+        useKnowledge: parsed.data.useKnowledge,
+        page: parsed.data.page,
         signal: c.req.raw.signal,
       });
       return c.json(result);

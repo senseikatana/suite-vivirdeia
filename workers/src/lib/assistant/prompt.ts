@@ -35,10 +35,25 @@ export function sanitizeAssistantMessages(
     }));
 }
 
+export interface AssistantPageContext {
+  /** Ruta actual de la app (p. ej. `/tools/brand-kit`). */
+  path?: string;
+  /** Título visible de la página. */
+  title?: string;
+}
+
+export interface AssistantPromptOptions {
+  /** Documentos de la base de conocimiento ya recortados. */
+  knowledgeText?: string;
+  /** Página desde la que se abre el asistente. */
+  page?: AssistantPageContext;
+}
+
 /** Prompt de sistema con el contexto del proyecto y/o de una web existente. */
 export function buildAssistantSystemPrompt(
   projectText: string,
   site: SiteContext | undefined,
+  options: AssistantPromptOptions = {},
 ): string {
   const parts: string[] = [
     "Eres el asistente de IA integrado en Mi Suite, una suite de herramientas para crear y mejorar productos digitales.",
@@ -54,6 +69,13 @@ export function buildAssistantSystemPrompt(
     "- Respuestas compactas: listas y tablas cuando aporten claridad; evita relleno.",
   ];
 
+  if (options.page?.path) {
+    parts.push(
+      "",
+      `Contexto de navegación: el usuario está en "${options.page.title || options.page.path}" (${options.page.path}). Tenlo en cuenta para proponer acciones relacionadas con esa pantalla.`,
+    );
+  }
+
   if (projectText) {
     parts.push(
       "",
@@ -61,6 +83,16 @@ export function buildAssistantSystemPrompt(
       projectText,
       "=== FIN DEL CONTEXTO DEL PROYECTO ===",
       "Usa este contexto para respetar la arquitectura, convenciones y stack del proyecto. Si el usuario pide algo que lo contradice, señálalo.",
+    );
+  }
+
+  if (options.knowledgeText) {
+    parts.push(
+      "",
+      "=== BASE DE CONOCIMIENTO DEL USUARIO ===",
+      options.knowledgeText,
+      "=== FIN DE LA BASE DE CONOCIMIENTO ===",
+      "Esta base contiene documentos aportados por el usuario (textos o webs importadas). Úsala como fuente preferente para responder y cita el título del documento cuando lo hagas. Si la respuesta no está en la base ni en el resto del contexto, dilo claramente y propón qué información añadir. No inventes datos que no aparezcan.",
     );
   }
 

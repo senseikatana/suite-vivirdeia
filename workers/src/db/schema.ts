@@ -264,6 +264,8 @@ export const project = pgTable(
     kind: text("kind").default("prompt").notNull(),
     prompt: text("prompt"),
     resultJson: jsonb("result_json"),
+    /** Versión Markdown generada por el asistente para mostrar/copiar. */
+    resultMd: text("result_md"),
     score: integer("score"),
     answers: jsonb("answers"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -276,6 +278,38 @@ export const project = pgTable(
     index("project_ownerId_idx").on(table.ownerId),
     index("project_toolSlug_idx").on(table.toolSlug),
     index("project_createdAt_idx").on(table.createdAt),
+  ],
+);
+
+/**
+ * Documento de la base de conocimiento del asistente. Cada usuario mantiene
+ * sus propias fuentes (texto pegado o importado desde una URL). La búsqueda
+ * usa full-text de Postgres (`spanish`); el contenido se recorta a fragmentos
+ * relevantes antes de inyectarlo en el prompt.
+ */
+export const knowledgeDoc = pgTable(
+  "knowledge_doc",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    content: text("content").notNull(),
+    sourceUrl: text("source_url"),
+    tags: text("tags"),
+    enabled: boolean("enabled").default(true).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("knowledge_doc_ownerId_idx").on(table.ownerId),
+    index("knowledge_doc_updatedAt_idx").on(table.updatedAt),
   ],
 );
 
@@ -307,4 +341,8 @@ export const webhookRelations = relations(webhook, ({ one }) => ({
 
 export const projectRelations = relations(project, ({ one }) => ({
   owner: one(user, { fields: [project.ownerId], references: [user.id] }),
+}));
+
+export const knowledgeDocRelations = relations(knowledgeDoc, ({ one }) => ({
+  owner: one(user, { fields: [knowledgeDoc.ownerId], references: [user.id] }),
 }));

@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
 import { createAIClient } from "@workers/lib/ai";
+import { buildToolMarkdown } from "@workers/lib/ai/markdown";
 import type { ToolAnswers } from "@shared/types";
 import { getEnv, type ServerEnv } from "@/lib/server/env";
 import { getTool } from "@/lib/server/tools";
@@ -100,17 +101,34 @@ function createApp(locals: App.Locals) {
         signal: c.req.raw.signal,
       });
 
-      // Activity log: best-effort, no bloquea la respuesta si falla.
-      await logToolRun(c.env, userId, tool, result);
+      // El asistente convierte la salida estructurada en Markdown con contenido
+      // sugerido. Es best-effort: si falla, se devuelve el JSON original.
+      let enriched = result;
+      if (tool.output === "json" && result.data !== undefined) {
+        try {
+          const markdown = await buildToolMarkdown(ai, {
+            title: tool.title,
+            category: tool.category,
+            answers,
+            result,
+          });
+          if (markdown) enriched = { ...result, markdown };
+        } catch (err) {
+          console.error(`[tools] no se pudo generar Markdown de ${slug}`, err);
+        }
+      }
 
-      // Guardado automático como proyecto reutilizable (prompt/JSON/texto).
+      // Activity log: best-effort, no bloquea la respuesta si falla.
+      await logToolRun(c.env, userId, tool, enriched);
+
+      // Guardado automático como proyecto reutilizable (prompt/Markdown/JSON).
       const saved = await saveProject(c.env, userId, {
         tool,
         answers,
-        result,
+        result: enriched,
       });
 
-      return c.json(saved ? { ...result, projectId: saved.id } : result);
+      return c.json(saved ? { ...enriched, projectId: saved.id } : enriched);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.error(`[tools] fallo ejecutando ${slug}`, err);

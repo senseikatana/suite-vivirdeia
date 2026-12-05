@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { getAuthSession } from "../middleware/auth-guard";
 import { getTool, listToolDefinitions } from "../lib/tools/registry";
 import { createAIClient } from "../lib/ai";
+import { buildToolMarkdown } from "../lib/ai/markdown";
 import type { Bindings } from "../types";
 import type { RunToolRequest, ToolAnswers, ToolDefinition } from "../lib/types";
 
@@ -70,6 +71,21 @@ tools.post("/api/tools/:slug/run", async (c) => {
       answers,
       signal: c.req.raw.signal,
     });
+
+    if (tool.output === "json" && result.data !== undefined) {
+      try {
+        const markdown = await buildToolMarkdown(ai, {
+          title: tool.title,
+          category: tool.category,
+          answers,
+          result,
+        });
+        if (markdown) return c.json({ ...result, markdown });
+      } catch (err) {
+        console.error(`[tools] no se pudo generar Markdown de ${slug}`, err);
+      }
+    }
+
     return c.json(result);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

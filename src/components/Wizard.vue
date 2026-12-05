@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue";
-import type {
-  Question,
-  ToolDefinition,
-  ToolRunResult,
-} from "@shared/types";
+import MarkdownIt from "markdown-it";
+import type { Question, ToolDefinition, ToolRunResult } from "@shared/types";
 
 /**
  * Wizard genérico: renderiza cualquier herramienta del catálogo a partir de sus
@@ -21,6 +18,9 @@ const result = ref<ToolRunResult | null>(null);
 const error = ref<string | null>(null);
 const loading = ref(false);
 const copied = ref(false);
+const viewMode = ref<"markdown" | "json">("markdown");
+
+const md = new MarkdownIt({ html: false, linkify: true, breaks: false });
 
 const total = computed(() => props.tool.questions.length);
 const current = computed<Question | undefined>(
@@ -83,7 +83,8 @@ function isAnswered(q: Question): boolean {
   const value = answers[q.id];
   if (q.type === "multi") return Array.isArray(value) && value.length > 0;
   if (q.type === "boolean") return true;
-  if (q.type === "number") return typeof value === "number" && !Number.isNaN(value);
+  if (q.type === "number")
+    return typeof value === "number" && !Number.isNaN(value);
   return typeof value === "string" && value.trim().length > 0;
 }
 
@@ -167,8 +168,7 @@ async function submit() {
     );
 
     const data = (await res.json().catch(() => null)) as
-      | (ToolRunResult & { error?: string })
-      | null;
+      (ToolRunResult & { error?: string }) | null;
 
     if (!res.ok) {
       throw new Error(data?.error ?? `Error HTTP ${res.status}`);
@@ -186,6 +186,7 @@ function reset() {
   error.value = null;
   step.value = 0;
   copied.value = false;
+  viewMode.value = "markdown";
   idea.value = "";
   initAnswers();
 }
@@ -198,6 +199,22 @@ const formattedResult = computed(() => {
   if (data.data !== undefined) return JSON.stringify(data.data, null, 2);
   if (data.error) return data.error;
   return "Sin resultado.";
+});
+
+const hasMarkdown = computed(() => Boolean(result.value?.markdown?.trim()));
+
+const renderedMarkdown = computed(() => {
+  const markdown = result.value?.markdown?.trim();
+  return markdown ? md.render(markdown) : "";
+});
+
+/** Texto que se copia según la pestaña activa. */
+const copyValue = computed(() => {
+  if (!result.value) return "";
+  if (hasMarkdown.value && viewMode.value === "markdown") {
+    return result.value.markdown!.trim();
+  }
+  return formattedResult.value;
 });
 
 interface Guidance {
@@ -223,7 +240,9 @@ const guidance = computed<Guidance | null>(() => {
     questions: readStrings(source, "questions"),
     risks: readStrings(source, "risks"),
   };
-  return parsed.suggestions.length || parsed.questions.length || parsed.risks.length
+  return parsed.suggestions.length ||
+    parsed.questions.length ||
+    parsed.risks.length
     ? parsed
     : null;
 });
@@ -240,14 +259,16 @@ const reference = computed(() => {
     url: site.url,
     title: typeof site.title === "string" ? site.title : site.url,
     headings: Array.isArray(site.headings)
-      ? site.headings.filter((h): h is string => typeof h === "string").slice(0, 8)
+      ? site.headings
+          .filter((h): h is string => typeof h === "string")
+          .slice(0, 8)
       : [],
   };
 });
 
 async function copyResult() {
   try {
-    await navigator.clipboard.writeText(formattedResult.value);
+    await navigator.clipboard.writeText(copyValue.value);
     copied.value = true;
     window.setTimeout(() => {
       copied.value = false;
@@ -284,7 +305,7 @@ async function copyResult() {
       <span
         class="rounded-full border border-border px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground"
       >
-        {{ tool.output === "json" ? "salida JSON" : "texto" }}
+        {{ tool.output === "json" ? "salida markdown" : "texto" }}
       </span>
     </header>
 
@@ -310,7 +331,9 @@ async function copyResult() {
         v-if="reference"
         class="rounded-xl border border-border bg-card px-4 py-3"
       >
-        <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+        <p
+          class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
+        >
           referencia leída
         </p>
         <a
@@ -334,7 +357,9 @@ async function copyResult() {
         class="grid gap-3 md:grid-cols-3"
       >
         <div class="rounded-xl border border-border bg-card p-4">
-          <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+          <p
+            class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
+          >
             ✦ sugerencias
           </p>
           <ul class="mt-2 space-y-1.5 text-sm">
@@ -352,7 +377,9 @@ async function copyResult() {
           </ul>
         </div>
         <div class="rounded-xl border border-border bg-card p-4">
-          <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+          <p
+            class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
+          >
             ? preguntas clave
           </p>
           <ul class="mt-2 space-y-1.5 text-sm">
@@ -370,7 +397,9 @@ async function copyResult() {
           </ul>
         </div>
         <div class="rounded-xl border border-border bg-card p-4">
-          <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+          <p
+            class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
+          >
             ⚠ riesgos
           </p>
           <ul class="mt-2 space-y-1.5 text-sm">
@@ -391,11 +420,42 @@ async function copyResult() {
 
       <div class="overflow-hidden rounded-xl border border-border bg-card">
         <div
-          class="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5"
+          class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2.5"
         >
-          <span
-            class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
-          >resultado</span>
+          <div class="flex items-center gap-3">
+            <span
+              class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
+            >resultado</span>
+            <div
+              v-if="hasMarkdown"
+              class="flex overflow-hidden rounded-md border border-border"
+            >
+              <button
+                type="button"
+                class="px-2.5 py-1 text-[11px] font-medium transition-colors"
+                :class="
+                  viewMode === 'markdown'
+                    ? 'bg-foreground text-background'
+                    : 'text-muted-foreground hover:bg-accent'
+                "
+                @click="viewMode = 'markdown'"
+              >
+                Markdown
+              </button>
+              <button
+                type="button"
+                class="border-l border-border px-2.5 py-1 text-[11px] font-medium transition-colors"
+                :class="
+                  viewMode === 'json'
+                    ? 'bg-foreground text-background'
+                    : 'text-muted-foreground hover:bg-accent'
+                "
+                @click="viewMode = 'json'"
+              >
+                JSON
+              </button>
+            </div>
+          </div>
           <button
             type="button"
             class="rounded-md border border-border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-accent"
@@ -404,7 +464,16 @@ async function copyResult() {
             {{ copied ? "Copiado ✓" : "Copiar" }}
           </button>
         </div>
+
+        <!-- eslint-disable vue/no-v-html -->
+        <div
+          v-if="hasMarkdown && viewMode === 'markdown'"
+          class="markdown-body max-h-[65vh] overflow-auto p-4 text-sm leading-relaxed"
+          v-html="renderedMarkdown"
+        />
+        <!-- eslint-enable vue/no-v-html -->
         <pre
+          v-else
           class="max-h-[65vh] overflow-auto whitespace-pre-wrap break-words p-4 text-sm leading-relaxed"
         >{{ formattedResult }}</pre>
       </div>
@@ -599,8 +668,8 @@ async function copyResult() {
         v-else-if="canGenerateNow"
         class="text-xs text-muted-foreground"
       >
-        Con lo mínimo basta: puedes generar ya y el asistente propondrá supuestos
-        para lo que dejes vacío.
+        Con lo mínimo basta: puedes generar ya y el asistente propondrá
+        supuestos para lo que dejes vacío.
       </p>
 
       <div class="flex flex-wrap items-center justify-between gap-3">

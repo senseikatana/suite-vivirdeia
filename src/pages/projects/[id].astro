@@ -3,6 +3,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import CopyButton from "@/components/CopyButton.vue";
 import { getProject } from "@/lib/server/projects";
 import { getEnv } from "@/lib/server/env";
+import { renderMarkdown } from "@/lib/server/markdown";
 
 const env = getEnv(Astro.locals);
 const userId = Astro.locals.user?.id;
@@ -18,10 +19,13 @@ if (!project) {
 }
 
 const body =
+  project.resultMd ??
   project.prompt ??
   (project.resultJson !== null && project.resultJson !== undefined
     ? JSON.stringify(project.resultJson, null, 2)
     : JSON.stringify(project.answers ?? {}, null, 2));
+
+const renderedMd = project.resultMd ? renderMarkdown(project.resultMd) : "";
 
 const answers =
   project.answers && typeof project.answers === "object"
@@ -80,9 +84,7 @@ function renderValue(value: unknown): string {
           ← Proyectos
         </a>
         <div class="mt-2 flex flex-wrap items-center gap-2">
-          <span
-            class="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground"
-          >
+          <span class="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
             {project.kind}
           </span>
           <a
@@ -91,13 +93,11 @@ function renderValue(value: unknown): string {
           >
             {project.toolTitle}
           </a>
-          {
-            project.score !== null && (
-              <span class="text-xs font-semibold tabular-nums">
-                {project.score}/100
-              </span>
-            )
-          }
+          {project.score !== null && (
+            <span class="text-xs font-semibold tabular-nums">
+              {project.score}/100
+            </span>
+          )}
         </div>
         <h1 class="mt-1 text-3xl font-semibold tracking-tight">
           {project.title}
@@ -119,98 +119,101 @@ function renderValue(value: unknown): string {
 
     <div class="overflow-hidden rounded-xl border border-border bg-card">
       <div class="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
-        <span
-          class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
-        >
-          {project.prompt ? "prompt" : "resultado"}
+        <span class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+          {project.resultMd
+            ? "resultado · markdown"
+            : project.prompt
+              ? "prompt"
+              : "resultado"}
         </span>
         <CopyButton client:idle text={body} label="Copiar" />
       </div>
-      <pre
-        class="max-h-[65vh] overflow-auto whitespace-pre-wrap break-words p-4 text-sm leading-relaxed"
-        >{body}</pre>
+      {project.resultMd ? (
+        <div
+          class="markdown-body max-h-[65vh] overflow-auto p-4 text-sm leading-relaxed"
+          set:html={renderedMd}
+        />
+      ) : (
+        <pre class="max-h-[65vh] overflow-auto whitespace-pre-wrap break-words p-4 text-sm leading-relaxed">{body}</pre>
+      )}
     </div>
 
-    {
-      hasGuidance && (
-        <div class="grid gap-3 md:grid-cols-3">
-          {guidance.suggestions.length > 0 && (
-            <div class="rounded-xl border border-border bg-card p-4">
-              <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                ✦ sugerencias
-              </p>
-              <ul class="mt-2 space-y-1.5 text-sm">
-                {guidance.suggestions.map((item) => (
-                  <li class="flex gap-2">
-                    <span class="text-muted-foreground" aria-hidden="true">
-                      →
-                    </span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {guidance.questions.length > 0 && (
-            <div class="rounded-xl border border-border bg-card p-4">
-              <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                ? preguntas clave
-              </p>
-              <ul class="mt-2 space-y-1.5 text-sm">
-                {guidance.questions.map((item) => (
-                  <li class="flex gap-2">
-                    <span class="text-muted-foreground" aria-hidden="true">
-                      ·
-                    </span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {guidance.risks.length > 0 && (
-            <div class="rounded-xl border border-border bg-card p-4">
-              <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                ⚠ riesgos
-              </p>
-              <ul class="mt-2 space-y-1.5 text-sm">
-                {guidance.risks.map((item) => (
-                  <li class="flex gap-2">
-                    <span class="text-muted-foreground" aria-hidden="true">
-                      !
-                    </span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      )
-    }
-
-    {
-      answers.length > 0 && (
-        <div class="rounded-xl border border-border bg-card">
-          <div class="border-b border-border px-4 py-2.5">
-            <span class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-              contexto de entrada
-            </span>
+    {hasGuidance && (
+      <div class="grid gap-3 md:grid-cols-3">
+        {guidance.suggestions.length > 0 && (
+          <div class="rounded-xl border border-border bg-card p-4">
+            <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+              ✦ sugerencias
+            </p>
+            <ul class="mt-2 space-y-1.5 text-sm">
+              {guidance.suggestions.map((item) => (
+                <li class="flex gap-2">
+                  <span class="text-muted-foreground" aria-hidden="true">
+                    →
+                  </span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <dl class="divide-y divide-border">
-            {answers.map(([key, value]) => (
-              <div class="grid gap-1 px-4 py-2.5 sm:grid-cols-3 sm:gap-4">
-                <dt class="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                  {key}
-                </dt>
-                <dd class="whitespace-pre-wrap break-words text-sm sm:col-span-2">
-                  {renderValue(value)}
-                </dd>
-              </div>
-            ))}
-          </dl>
+        )}
+        {guidance.questions.length > 0 && (
+          <div class="rounded-xl border border-border bg-card p-4">
+            <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+              ? preguntas clave
+            </p>
+            <ul class="mt-2 space-y-1.5 text-sm">
+              {guidance.questions.map((item) => (
+                <li class="flex gap-2">
+                  <span class="text-muted-foreground" aria-hidden="true">
+                    ·
+                  </span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {guidance.risks.length > 0 && (
+          <div class="rounded-xl border border-border bg-card p-4">
+            <p class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+              ⚠ riesgos
+            </p>
+            <ul class="mt-2 space-y-1.5 text-sm">
+              {guidance.risks.map((item) => (
+                <li class="flex gap-2">
+                  <span class="text-muted-foreground" aria-hidden="true">
+                    !
+                  </span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    )}
+
+    {answers.length > 0 && (
+      <div class="rounded-xl border border-border bg-card">
+        <div class="border-b border-border px-4 py-2.5">
+          <span class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+            contexto de entrada
+          </span>
         </div>
-      )
-    }
+        <dl class="divide-y divide-border">
+          {answers.map(([key, value]) => (
+            <div class="grid gap-1 px-4 py-2.5 sm:grid-cols-3 sm:gap-4">
+              <dt class="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                {key}
+              </dt>
+              <dd class="whitespace-pre-wrap break-words text-sm sm:col-span-2">
+                {renderValue(value)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    )}
   </div>
 </BaseLayout>

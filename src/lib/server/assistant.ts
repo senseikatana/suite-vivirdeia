@@ -7,6 +7,7 @@ import {
   type AssistantMessage,
 } from "@workers/lib/assistant/prompt";
 import { getProjectContext, type ProjectFile } from "./project-context";
+import { knowledgeToPrompt, retrieveKnowledge } from "./knowledge";
 import type { ServerEnv } from "./env";
 
 export type { AssistantMessage };
@@ -21,6 +22,10 @@ export interface AssistantContextInfo {
     chars: number;
     error?: string;
   };
+  knowledge?: {
+    used: boolean;
+    docs: { title: string; score: number }[];
+  };
 }
 
 export interface AssistantResult {
@@ -30,9 +35,15 @@ export interface AssistantResult {
 }
 
 export interface RunAssistantInput {
+  /** Usuario autenticado (para recuperar su base de conocimiento). */
+  userId?: string;
   messages: AssistantMessage[];
   url?: string;
   useProjectContext?: boolean;
+  /** Usa la base de conocimiento del usuario (por defecto, sí). */
+  useKnowledge?: boolean;
+  /** Página desde la que se abre el asistente. */
+  page?: { path?: string; title?: string };
   signal?: AbortSignal;
 }
 
@@ -56,6 +67,11 @@ export async function runAssistant(
       ? { files: [], text: "" }
       : await getProjectContext();
 
+  const knowledge =
+    input.userId && input.useKnowledge !== false
+      ? await retrieveKnowledge(env, input.userId, lastUser.content)
+      : [];
+
   let site: SiteContext | undefined;
   if (targetUrl) {
     site = await fetchSiteContext(targetUrl);
@@ -63,7 +79,10 @@ export async function runAssistant(
 
   const system: AssistantMessage = {
     role: "system",
-    content: buildAssistantSystemPrompt(project.text, site),
+    content: buildAssistantSystemPrompt(project.text, site, {
+      knowledgeText: knowledge.length ? knowledgeToPrompt(knowledge) : "",
+      page: input.page,
+    }),
   };
 
   // El historial del usuario/assistente va después del system.
@@ -79,6 +98,13 @@ export async function runAssistant(
     meta: { provider: res.provider, model: res.model },
     context: {
       project: { used: project.files.length > 0, files: project.files },
+      knowledge: {
+        used: knowledge.length > 0,
+        docs: knowledge.map((doc) => ({
+          title: doc.title,
+          score: doc.score,
+        })),
+      },
       ...(site
         ? {
             site: {

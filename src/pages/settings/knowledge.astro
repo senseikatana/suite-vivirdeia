@@ -1,0 +1,28 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import KnowledgePanel from "@/components/KnowledgePanel.vue";
+
+const user = Astro.locals.user;
+if (!user) {
+  return Astro.redirect("/login");
+}
+---
+
+<BaseLayout title="Conocimiento" active="/settings">
+  <div class="space-y-6">
+    <header>
+      <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+        Asistente
+      </p>
+      <h1 class="text-3xl font-semibold tracking-tight">
+        Base de conocimiento
+      </h1>
+      <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
+        Todo lo que el asistente debe saber sobre tu negocio. Cada pregunta
+        recupera los documentos más relevantes y los cita antes de responder.
+      </p>
+    </header>
+
+    <KnowledgePanel client:load />
+  </div>
+</BaseLayout>

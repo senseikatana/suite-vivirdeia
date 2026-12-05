@@ -13,6 +13,7 @@ export interface ProjectView {
   kind: string;
   prompt: string | null;
   resultJson: unknown;
+  resultMd: string | null;
   score: number | null;
   answers: unknown;
   createdAt: string;
@@ -27,6 +28,7 @@ interface ProjectRow {
   kind: string;
   prompt: string | null;
   resultJson: unknown;
+  resultMd: string | null;
   score: number | null;
   answers: unknown;
   createdAt: Date;
@@ -129,6 +131,7 @@ export async function saveProject(
         kind,
         prompt: hasPrompt ? result.prompt!.trim() : null,
         resultJson: hasData ? result.data : null,
+        resultMd: result.markdown?.trim() || null,
         score: typeof result.score === "number" ? result.score : null,
         answers,
       })
@@ -148,6 +151,7 @@ export interface CreateProjectInput {
   kind?: string;
   prompt?: string | null;
   resultJson?: unknown;
+  resultMd?: string | null;
   score?: number | null;
   answers?: unknown;
 }
@@ -175,6 +179,7 @@ export async function createProject(
         kind: input.kind ?? "text",
         prompt: input.prompt?.trim() || null,
         resultJson: input.resultJson ?? null,
+        resultMd: input.resultMd?.trim() || null,
         score: typeof input.score === "number" ? input.score : null,
         answers: input.answers ?? null,
       })

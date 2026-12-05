@@ -135,6 +135,8 @@ export interface ToolRunResult {
   score?: number;
   /** Resultado en texto plano (cuando `output === "text"`). */
   text?: string;
+  /** Versión Markdown generada por el asistente a partir del resultado. */
+  markdown?: string;
   /** Metadatos de transparencia: qué modelo y provider generó el resultado. */
   meta?: {
     provider: AIProvider;
