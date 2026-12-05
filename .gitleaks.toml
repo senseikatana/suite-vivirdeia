@@ -1,0 +1,15 @@
+# Configuración de gitleaks.
+#
+# Ignora solo placeholders históricos de documentación/ejemplos que no son
+# credenciales reales. Un secreto nuevo en esas mismas rutas seguiría estando
+# fuera del escaneo, así que revisa esta lista si esos ficheros vuelven a existir.
+#
+# Referencia: https://github.com/gitleaks/gitleaks#configuration
+
+[[allowlists]]
+description = "Placeholders de ejemplos y documentación (no son credenciales)"
+paths = [
+  '''workers/\.dev\.vars\.example''',
+  '''wiki/03-variables-de-entorno\.md''',
+  '''workers/test/crypto\.test\.ts''',
+]

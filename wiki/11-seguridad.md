@@ -88,23 +88,31 @@ anónimo como capacidad.
 
 ### Escaneo y auditoría
 
-| Capa       | Herramienta                         | Comportamiento                                             |
-| :--------- | :---------------------------------- | :--------------------------------------------------------- |
-| CI         | GitGuardian (`GITGUARDIAN_API_KEY`) | Escanea push/PR; se omite si falta la clave.               |
-| Pre-commit | `ggshield secret scan pre-commit`   | Solo si está instalado; avisa y continúa si no.            |
-| Manual     | `bun run security:scan`             | `.env`, ficheros sensibles, patrones y auditoría.          |
-| Runtime    | `bun audit --production`            | Puerta de CVEs de producción; las de dev son informativas. |
+| Capa       | Herramienta                         | Comportamiento                                                        |
+| :--------- | :---------------------------------- | :-------------------------------------------------------------------- |
+| CI         | GitGuardian (`GITGUARDIAN_API_KEY`) | Escanea push/PR; se omite si falta la clave.                          |
+| Pre-commit | `ggshield secret scan pre-commit`   | Solo si está instalado **y** hay `GITGUARDIAN_API_KEY`; si no, avisa. |
+| Manual     | `gitleaks`                          | Escanea el historial con `.gitleaks.toml`; no necesita clave.         |
+| Manual     | `bun run security:scan`             | `.env`, ficheros sensibles, ggshield/gitleaks y auditoría.            |
+| Runtime    | `bun audit --production`            | Puerta de CVEs de producción; hoy también dev está limpio.            |
 
 ```bash
 bun run security:scan
 bun audit --production
+bun audit                 # incluye devDependencies; hoy 0 vulnerabilidades
 ```
 
-`security:scan` solo reporta `fichero:línea`, nunca el valor. Los dos falsos
-positivos conocidos (placeholder de
-[`03-variables-de-entorno.md`](./03-variables-de-entorno.md) y vector de prueba
-en `workers/test/crypto.test.ts`) están excluidos por ruta y con justificación
-en [`.gitguardian.yaml`](../.gitguardian.yaml).
+`security:scan` solo reporta `fichero:línea`, nunca el valor. Los falsos
+positivos conocidos están excluidos por ruta y con justificación en
+[`.gitguardian.yaml`](../.gitguardian.yaml) y [`.gitleaks.toml`](../.gitleaks.toml):
+el placeholder de [`03-variables-de-entorno.md`](./03-variables-de-entorno.md),
+el vector de prueba en `workers/test/crypto.test.ts` y el antiguo
+`workers/.dev.vars.example` (valor tipo “cambia…bytes”, no era una credencial
+real).
+
+Herramientas instaladas en local: `pipx` + `ggshield` 1.57 y `gitleaks` (Go).
+`ggshield` queda a la espera de `GITGUARDIAN_API_KEY`; sin clave, el hook lo
+omite y el escaneo sigue con `gitleaks`.
 
 ### Rotación
 

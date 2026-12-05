@@ -1,10 +1,16 @@
 bunx lint-staged
 
 # Escaneo de secretos en el commit entrante.
-# Opcional: si ggshield no está instalado, se avisa y NO se bloquea el commit
-# (no queremos que la falta de una herramienta impida trabajar).
+# Opcional: si ggshield no está instalado o no hay GITGUARDIAN_API_KEY, se
+# avisa y NO se bloquea el commit (la falta de la herramienta/clave no debe
+# impedir trabajar).
 if command -v ggshield >/dev/null 2>&1; then
-  ggshield secret scan pre-commit
+  if [ -n "${GITGUARDIAN_API_KEY:-}" ]; then
+    ggshield secret scan pre-commit
+  else
+    echo "⚠️  ggshield instalado pero sin GITGUARDIAN_API_KEY: se omite el escaneo."
+    echo "    Exporta GITGUARDIAN_API_KEY (scope 'scan') para activarlo."
+  fi
 else
   echo "⚠️  ggshield no está instalado: se omite el escaneo de secretos del commit."
   echo "    Instálalo con 'pipx install ggshield' y configura GITGUARDIAN_API_KEY."

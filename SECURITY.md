@@ -95,8 +95,9 @@ Resultado comprobado el **2026-12-05** sobre la rama `security-hardening`:
 | Ficheros sensibles versionados                | Ninguno; solo se versiona `.env.example` |
 | Apariciones de los 6 secretos en el historial | `0` en `git log -S` y `0` en `git grep`  |
 | Alertas de GitHub Secret Scanning             | `0` (`[]`)                               |
-| `bun audit --production`                      | Sin vulnerabilidades (400 paquetes)      |
-| `bun audit` (incluye dev)                     | 1 moderada: `esbuild 0.18.20` (solo dev) |
+| `bun audit --production`                      | Sin vulnerabilidades                     |
+| `bun audit` (incluye dev)                     | Sin vulnerabilidades                     |
+| `gitleaks` (historial)                        | Sin secretos reales                      |
 
 > El hook de pre-commit y el CI repiten estas comprobaciones de forma
 > automática. Si alguna falla, el commit o el job se bloquean.
@@ -145,11 +146,11 @@ Resultado comprobado el **2026-12-05** sobre la rama `security-hardening`:
 secreto (claves de nube, tokens de GitHub, claves privadas, etc.) mediante
 `ggshield`. Se usa en tres capas:
 
-| Capa           | Fichero                          | Comportamiento                                                                 |
-| :------------- | :------------------------------- | :----------------------------------------------------------------------------- |
-| CI (GitHub)    | `.github/workflows/security.yml` | Escanea el push/PR con historial completo. Se **omite** si falta la API key.   |
-| Hook local     | `.husky/pre-commit`              | Escanea el commit entrante si `ggshield` está instalado; si no, avisa y sigue. |
-| Escaneo manual | `scripts/security-scan.sh`       | Ejecuta `ggshield`/`gitleaks` si existen y aplica comprobaciones propias.      |
+| Capa           | Fichero                          | Comportamiento                                                                      |
+| :------------- | :------------------------------- | :---------------------------------------------------------------------------------- |
+| CI (GitHub)    | `.github/workflows/security.yml` | Escanea el push/PR con historial completo. Se **omite** si falta la API key.        |
+| Hook local     | `.husky/pre-commit`              | Escanea si `ggshield` existe **y** hay `GITGUARDIAN_API_KEY`; si no, avisa y sigue. |
+| Escaneo manual | `scripts/security-scan.sh`       | Ejecuta `ggshield`/`gitleaks` si existen y aplica comprobaciones propias.           |
 
 ### Activar en CI
 
@@ -164,22 +165,33 @@ secreto (claves de nube, tokens de GitHub, claves privadas, etc.) mediante
 ### Activar en local
 
 ```bash
+# ggshield (Python aislado con pipx)
+python3 -m pip install --user pipx
 pipx install ggshield
-ggshield auth login            # o exporta GITGUARDIAN_API_KEY en tu shell
+export GITGUARDIAN_API_KEY="..."   # scope scan; no lo escribas en el repo
 ggshield secret scan pre-commit
+
+# gitleaks (Go)
+GOBIN="$HOME/.local/bin" go install github.com/zricethezav/gitleaks/v8@latest
+gitleaks detect --redact --config .gitleaks.toml --source .
 ```
 
 El hook `.husky/pre-commit` ejecuta `ggshield secret scan pre-commit` **solo si
-el binario existe**. La ausencia de la herramienta nunca bloquea el commit; es
-una ayuda, no un requisito para contribuir.
+el binario existe y `GITGUARDIAN_API_KEY` está definida**. Sin clave, avisa y
+continúa: la falta de la herramienta o de la clave nunca bloquea el commit.
+`gitleaks` no necesita clave y se ejecuta desde `bun run security:scan`.
 
-### `.gitguardian.yaml`
+### `.gitguardian.yaml` y `.gitleaks.toml`
 
-Configuración local de `ggshield` (esquema v2). **No contiene secretos**: solo
-excluye por ruta los dos falsos positivos justificados. Las exclusiones deben
-ser **específicas** (una ruta y un motivo); no añadas patrones amplios ni
-desactives detectores para "hacer pasar" un escaneo. Si un hallazgo es real,
-rota el secreto y elimínalo del historial; no lo silencies.
+Ambos ficheros **no contienen secretos**: solo excluyen falsos positivos
+justificados. `.gitguardian.yaml` ignora por ruta el placeholder de
+`wiki/03-variables-de-entorno.md` y el vector de `workers/test/crypto.test.ts`.
+`.gitleaks.toml` añade además el placeholder histórico
+`workers/.dev.vars.example` (valor tipo “cambia…bytes”, nunca fue una credencial
+real). Las exclusiones deben ser **específicas** (una ruta y un motivo); no
+añadas patrones amplios ni desactives detectores para "hacer pasar" un escaneo.
+Si un hallazgo es real, rota el secreto y elimínalo del historial; no lo
+silencies.
 
 ## Comprobaciones locales y auditoría de dependencias
 
@@ -195,8 +207,9 @@ bun audit                   # informativo: incluye devDependencies
 2. Ausencia de ficheros sensibles versionados.
 3. `.env.example` sin valores reales.
 4. Patrones de secretos en ficheros trackeados (solo reporta `fichero:línea`).
-5. `ggshield` y `gitleaks` si están instalados (opcionales).
-6. `bun audit --production` como fallo y `bun audit` como aviso.
+5. `ggshield` (si hay clave) y `gitleaks` (si está instalado).
+6. `bun audit --production` como fallo y `bun audit` como aviso; hoy ambos
+   están limpios.
 
 El script **nunca imprime valores**: solo nombres de fichero y líneas. Sale con
 código distinto de cero si encuentra un problema real.
@@ -207,10 +220,11 @@ código distinto de cero si encuentra un problema real.
   una CVE de runtime, falla.
 - `bun audit` (dev) es **informativo**: las CVEs del toolchain no llegan al
   Worker desplegado.
-- Estado actual: **0 vulnerabilidades de producción**. Queda `esbuild 0.18.20`
-  (moderada, `GHSA-67mh-4wv8-2f99`) vía `@esbuild-kit/core-utils`, usada solo
-  por el servidor de desarrollo. No se aplicó `bun audit fix --latest` para
-  evitar cambios mayores en el toolchain.
+- Estado actual: **0 vulnerabilidades** en runtime y en dev. La única CVE de dev
+  (`esbuild 0.18.20`, `GHSA-67mh-4wv8-2f99`, vía
+  `drizzle-kit → @esbuild-kit/esm-loader → @esbuild-kit/core-utils`) se corrigió
+  con un `overrides` de `esbuild` a `^0.25.12` en `package.json`. Verificado con
+  `drizzle-kit --version` y `bun run db:generate --help`.
 - Dependabot (`.github/dependabot.yml`) propone actualizaciones semanales de
   npm/Bun y de GitHub Actions, agrupando parches y menores.
 

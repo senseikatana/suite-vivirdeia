@@ -128,24 +128,28 @@ fi
 section "5. Escáneres de secretos externos (opcionales)"
 
 if command -v ggshield >/dev/null 2>&1; then
-  gg_out="$(mktemp)"
-  if ggshield secret scan path -r . >"$gg_out" 2>&1; then
-    ok "ggshield: sin secretos detectados"
-  elif grep -qiE 'unauthorized|api key|not authenticated|authentication' "$gg_out"; then
-    warn "ggshield instalado pero sin autenticar; exporta GITGUARDIAN_API_KEY"
+  if [ -z "${GITGUARDIAN_API_KEY:-}" ]; then
+    warn "ggshield instalado sin GITGUARDIAN_API_KEY; se omite (exporta la clave para activarlo)"
   else
-    fail "ggshield detectó posibles secretos (ejecuta 'ggshield secret scan path -r .')"
+    gg_out="$(mktemp)"
+    if ggshield secret scan path -r . >"$gg_out" 2>&1; then
+      ok "ggshield: sin secretos detectados"
+    elif grep -qiE 'unauthorized|api key|not authenticated|authentication' "$gg_out"; then
+      warn "ggshield no pudo autenticarse; revisa GITGUARDIAN_API_KEY"
+    else
+      fail "ggshield detectó posibles secretos (ejecuta 'ggshield secret scan path -r .')"
+    fi
+    rm -f "$gg_out"
   fi
-  rm -f "$gg_out"
 else
   warn "ggshield no instalado; se omite (instala: pipx install ggshield)"
 fi
 
 if command -v gitleaks >/dev/null 2>&1; then
-  if gitleaks detect --no-banner --redact --source . >/dev/null 2>&1; then
+  if gitleaks detect --no-banner --redact --config .gitleaks.toml --source . >/dev/null 2>&1; then
     ok "gitleaks: sin secretos detectados"
   else
-    fail "gitleaks detectó posibles secretos (ejecuta 'gitleaks detect --redact -v')"
+    fail "gitleaks detectó posibles secretos (ejecuta 'gitleaks detect --redact -v --config .gitleaks.toml')"
   fi
 else
   warn "gitleaks no instalado; se omite"
