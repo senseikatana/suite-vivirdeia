@@ -265,6 +265,45 @@ código distinto de cero si encuentra un problema real.
 > clave anterior durante una ventana de transición, más un comando
 > `security:rotate-key` idempotente. Hoy no existe; está en el roadmap.
 
+## Autorización de `/team` y webhook de Telegram
+
+### Bandeja interna (`/api/team`, `/team`)
+
+Antes, cualquier cuenta registrada podía listar, leer y responder el soporte y
+enviar mensajes por Telegram: `resolveSupportOwner()` se usaba como si fuera el
+usuario de la sesión. Ahora la sesión **no basta**:
+
+- El usuario debe figurar en `SUPPORT_AGENT_EMAILS` (lista separada por comas,
+  sin distinguir mayúsculas ni espacios) **o** ser el dueño de los datos
+  (`SUPPORT_OWNER_EMAIL` o, si falta, la cuenta más antigua).
+- Cualquier otra cuenta recibe `403` en `/api/team/*` y es redirigida fuera de
+  `/team`.
+- `resolveSupportOwner()` sigue siendo la fuente de `owner_id` para la
+  **propiedad de los datos** (qué conversaciones se listan y a quién se
+  asignan), no la identidad del usuario ni la autorización por sí sola.
+- La conversación concreta debe pertenecer a ese `owner_id`; si no, `404`.
+
+Si `SUPPORT_AGENT_EMAILS` se omite o queda vacío, solo el dueño conserva
+acceso: es un modo seguro por defecto para instalaciones de un solo equipo.
+
+```bash
+# Producción
+bunx wrangler secret put SUPPORT_AGENT_EMAILS --name suite-vivirdeia
+# Local (.env), p. ej.:
+SUPPORT_AGENT_EMAILS=ana@dominio.com,soporte@dominio.com
+```
+
+### Webhook de Telegram (fail-closed)
+
+- `verifyTelegramSecret()` devuelve `false` si falta
+  `TELEGRAM_WEBHOOK_SECRET` o la cabecera `X-Telegram-Bot-Api-Secret-Token`.
+  **No hay modo «sin verificación»**: sin secreto, `/api/telegram` responde
+  `403`.
+- El cuerpo se limita a ~1 MB y a 100 updates por petición (`413` si se
+  supera) antes de parsear, para acotar memoria y CPU ante payloads abusivos.
+- El primer webhook sin secreto deja un aviso claro en logs (una vez por
+  isolate), sin repetirlo en cada petición.
+
 ## Hallazgos pendientes y roadmap
 
 Prioridad: **P1** antes de abrir el producto a terceros, **P2** siguiente

@@ -65,6 +65,8 @@ interface ImportMetaEnv {
   readonly TELEGRAM_WEBHOOK_SECRET?: string;
   readonly TELEGRAM_PUBLIC_USERNAME?: string;
   readonly SUPPORT_OWNER_EMAIL?: string;
+  /** Emails con acceso a `/team`, separados por comas (vacío = solo el dueño). */
+  readonly SUPPORT_AGENT_EMAILS?: string;
 }
 
 interface ImportMeta {

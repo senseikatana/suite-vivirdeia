@@ -120,7 +120,7 @@ bun audit --production      # CVEs de dependencias de producción
 | Comando                | Acción                                              |
 | :--------------------- | :-------------------------------------------------- |
 | `bun run check`        | `astro check` (tipos en `.astro`, `.ts` y `.vue`).  |
-| `bun test`             | Tests con `bun test` (75 tests).                    |
+| `bun test`             | Tests con `bun test` (87 tests).                    |
 | `bun run lint`         | ESLint (0 errores esperados; 2 avisos de `v-html`). |
 | `bun run format`       | Prettier sobre todo el repo.                        |
 | `bun run build`        | Build SSR local (adaptador Node) a `./dist`.        |

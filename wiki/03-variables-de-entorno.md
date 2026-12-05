@@ -50,16 +50,18 @@ key en claro.
 
 ### Ayuda pública y Telegram (opcionales)
 
-| Variable                   | Para qué                                                                      |
-| :------------------------- | :---------------------------------------------------------------------------- |
-| `SUPPORT_OWNER_EMAIL`      | Cuenta que recibe las conversaciones. Si falta, se usa la cuenta más antigua. |
-| `TELEGRAM_BOT_TOKEN`       | Token del bot que da BotFather.                                               |
-| `TELEGRAM_WEBHOOK_SECRET`  | Cadena que tú eliges; valida `X-Telegram-Bot-Api-Secret-Token`.               |
-| `TELEGRAM_PUBLIC_USERNAME` | Usuario del bot (sin `@`) para el botón de `/support`.                        |
+| Variable                   | Para qué                                                                                   |
+| :------------------------- | :----------------------------------------------------------------------------------------- |
+| `SUPPORT_OWNER_EMAIL`      | Cuenta que recibe las conversaciones. Si falta, se usa la cuenta más antigua.              |
+| `SUPPORT_AGENT_EMAILS`     | Emails con acceso a `/team`, separados por comas. Si se omite, solo el dueño de los datos. |
+| `TELEGRAM_BOT_TOKEN`       | Token del bot que da BotFather.                                                            |
+| `TELEGRAM_WEBHOOK_SECRET`  | Cadena que tú eliges; valida `X-Telegram-Bot-Api-Secret-Token`.                            |
+| `TELEGRAM_PUBLIC_USERNAME` | Usuario del bot (sin `@`) para el botón de `/support`.                                     |
 
 Sin `TELEGRAM_BOT_TOKEN`, el canal funciona en **modo solo-historial** (guarda
-mensajes, no envía). Configura siempre `TELEGRAM_WEBHOOK_SECRET` en producción
-para verificar el webhook.
+mensajes, no envía). `TELEGRAM_WEBHOOK_SECRET` es **obligatorio** para aceptar
+webhooks: sin él (o sin la cabecera correcta) `/api/telegram` responde `403`
+(fail-closed), también en desarrollo.
 
 ## Ejemplo de `.env` local
 
@@ -97,7 +99,9 @@ bunx wrangler secret put RADIUM_API_KEY     --name suite-vivirdeia
 bunx wrangler secret put RADIUM_MODEL       --name suite-vivirdeia
 
 # Ayuda
-bunx wrangler secret put SUPPORT_OWNER_EMAIL --name suite-vivirdeia
+bunx wrangler secret put SUPPORT_OWNER_EMAIL  --name suite-vivirdeia
+# Opcional: emails con acceso a /team, separados por comas.
+bunx wrangler secret put SUPPORT_AGENT_EMAILS --name suite-vivirdeia
 
 # Telegram
 bunx wrangler secret put TELEGRAM_BOT_TOKEN       --name suite-vivirdeia

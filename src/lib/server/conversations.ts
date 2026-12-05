@@ -68,6 +68,52 @@ export async function resolveSupportOwner(
   return oldest[0]?.id ?? null;
 }
 
+/**
+ * Normaliza la allowlist de agentes de soporte (`SUPPORT_AGENT_EMAILS`).
+ *
+ * Acepta una lista separada por comas; recorta espacios, pasa a minúsculas y
+ * descarta entradas vacías. Una lista vacía significa «solo el dueño de los
+ * datos» (ver `isSupportAgent`).
+ */
+export function parseSupportAgentEmails(value?: string): string[] {
+  if (!value) return [];
+  return value
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter((email) => email.length > 0);
+}
+
+/** Comprueba si un email está en la allowlist (comparación sin mayúsculas). */
+export function isSupportAgentEmail(email: string, allow: string[]): boolean {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return false;
+  return allow.includes(normalized);
+}
+
+/**
+ * Decide si un usuario de la sesión puede usar la bandeja `/api/team`.
+ *
+ * Reglas:
+ * 1. Si su email está en `SUPPORT_AGENT_EMAILS`, es agente.
+ * 2. Si no, solo si es el dueño de los datos (`resolveSupportOwner`), que
+ *    siempre conserva acceso aunque la allowlist esté vacía o mal escrita.
+ * 3. Cualquier otra cuenta registrada queda fuera (403).
+ *
+ * Ojo: `resolveSupportOwner` aquí **autoriza**, pero sigue siendo la fuente de
+ * `owner_id` para listar/filtrar datos (propiedad), no para identificar al
+ * usuario de la sesión.
+ */
+export async function isSupportAgent(
+  env: ServerEnv,
+  user: { id: string; email: string },
+): Promise<boolean> {
+  const allow = parseSupportAgentEmails(env.SUPPORT_AGENT_EMAILS);
+  if (isSupportAgentEmail(user.email, allow)) return true;
+
+  const ownerId = await resolveSupportOwner(env);
+  return Boolean(ownerId && user.id === ownerId);
+}
+
 /** Busca una conversación abierta del visitante o crea una nueva. */
 export async function findOrCreateConversation(
   env: ServerEnv,

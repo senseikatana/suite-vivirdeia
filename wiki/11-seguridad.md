@@ -14,8 +14,15 @@
 
 - Toda consulta de dominio filtra por `owner_id` derivado de la sesión.
 - El `owner_id` **nunca** se acepta desde el body ni desde query.
-- En la bandeja, además de la sesión, se comprueba que la conversación
-  pertenezca a la cuenta receptora (`resolveSupportOwner`).
+- La bandeja `/team` exige sesión **y** autorización: el usuario debe ser el
+  dueño de los datos (`SUPPORT_OWNER_EMAIL` o la cuenta más antigua) o figurar
+  en `SUPPORT_AGENT_EMAILS` (lista separada por comas). Cualquier otra cuenta
+  registrada recibe `403` en `/api/team/*` y es redirigida fuera de `/team`.
+- `resolveSupportOwner` se usa solo para **propiedad de los datos** (qué
+  `owner_id` se lista y se asigna), no para identificar al usuario de la
+  sesión ni para autorizar por sí solo.
+- Además, la conversación concreta debe pertenecer a ese `owner_id`; si no,
+  `404`.
 - Las conversaciones públicas usan un UUID como token; quien lo conoce puede
   leer/escribir esa conversación. No se listan públicamente.
 
@@ -117,8 +124,11 @@ ver el checklist completo, consulta [`SECURITY.md`](../SECURITY.md).
 
 - `X-Telegram-Bot-Api-Secret-Token` se compara con `TELEGRAM_WEBHOOK_SECRET`
   en tiempo constante.
-- Si `TELEGRAM_WEBHOOK_SECRET` no está configurado, la verificación se
-  **omite**; configúralo siempre en producción.
+- **Fail-closed:** si `TELEGRAM_WEBHOOK_SECRET` no está configurado, o la
+  cabecera falta o no coincide, el webhook responde `403`. Nunca se acepta por
+  omisión. Configúralo siempre, también en producción y en local.
+- El cuerpo del webhook se limita a ~1 MB y a 100 updates por petición
+  (`413` si se supera), para acotar memoria y CPU.
 - Deduplicación por `update_id` para tolerar reintentos de Telegram.
 - Los errores de envío se registran sin volcar el token.
 
@@ -176,6 +186,7 @@ Content-Language: <locale>
 - [ ] `SECRETS_KEY` y `BETTER_AUTH_SECRET` distintos y fuertes.
 - [ ] Ningún secreto en `.env.example`, README ni wiki.
 - [ ] Documentos `public` revisados (sin datos internos).
-- [ ] `/team` solo accesible con sesión.
+- [ ] `/team` solo accesible con sesión y autorización (`SUPPORT_AGENT_EMAILS`
+      o el dueño de los datos).
 - [ ] Cabeceras de seguridad presentes en producción.
 - [ ] Datos de prueba eliminados.

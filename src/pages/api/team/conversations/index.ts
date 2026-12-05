@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { APIRoute } from "astro";
 import { getEnv, type ServerEnv } from "@/lib/server/env";
 import {
+  isSupportAgent,
   listConversations,
   resolveSupportOwner,
   type ConversationStatus,
@@ -22,7 +23,17 @@ function createApp(locals: App.Locals) {
   app.get("/api/team/conversations", async (c) => {
     if (!locals.user?.id) return c.json({ error: "Unauthorized" }, 401);
 
-    const ownerId = (await resolveSupportOwner(c.env)) ?? locals.user.id;
+    // Autorización real: la sesión no basta. Solo el dueño de los datos o un
+    // email de `SUPPORT_AGENT_EMAILS` puede ver la bandeja del equipo.
+    if (!(await isSupportAgent(c.env, locals.user))) {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+
+    // `resolveSupportOwner` sigue siendo la fuente de propiedad de los datos
+    // (qué `owner_id` se lista), no la identidad del usuario de la sesión.
+    const ownerId = await resolveSupportOwner(c.env);
+    if (!ownerId) return c.json({ conversations: [] });
+
     const conversations = await listConversations(
       c.env,
       ownerId,

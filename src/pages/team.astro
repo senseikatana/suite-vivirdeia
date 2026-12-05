@@ -2,6 +2,7 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import TeamInbox from "@/components/TeamInbox.vue";
 import { isTelegramConfigured } from "@/lib/server/telegram";
+import { isSupportAgent } from "@/lib/server/conversations";
 import { getEnv } from "@/lib/server/env";
 import {
   createTranslator,
@@ -19,6 +20,13 @@ const user = Astro.locals.user;
 
 if (!user) {
   return Astro.redirect(lp("/login"));
+}
+
+// La bandeja es interna: solo el dueño de los datos o un email de
+// `SUPPORT_AGENT_EMAILS`. Cualquier otra cuenta vuelve al inicio (la API
+// también responde 403, así que la página nunca filtra conversaciones).
+if (!(await isSupportAgent(env, user))) {
+  return Astro.redirect(lp("/"));
 }
 
 const telegramReady = isTelegramConfigured(env);

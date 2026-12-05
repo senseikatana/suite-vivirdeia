@@ -38,6 +38,11 @@ openssl rand -hex 24
 
 Guarda la salida como `TELEGRAM_WEBHOOK_SECRET`.
 
+> **Fail-closed:** sin `TELEGRAM_WEBHOOK_SECRET` el webhook responde `403` y no
+> procesa ningún update. No hay modo «sin verificación»; configúralo también en
+> local. Si falta o no coincide con el `secret_token` del webhook, Telegram
+> recibirá `403`.
+
 ## 3. Guardar los secretos en Cloudflare
 
 Desde la raíz del repo:
@@ -99,7 +104,9 @@ Si el bot pide persona o el asistente no sabe responder, la conversación pasa a
 ## 6. Cómo funciona por dentro
 
 1. `POST /api/telegram` valida `X-Telegram-Bot-Api-Secret-Token` contra
-   `TELEGRAM_WEBHOOK_SECRET` y parsea el update.
+   `TELEGRAM_WEBHOOK_SECRET` (fail-closed: sin secreto o sin cabecera → `403`),
+   limita el cuerpo a ~1 MB y a 100 updates (`413` si se supera) y parsea el
+   update.
 2. Resuelve el dueño de la conversación (`SUPPORT_OWNER_EMAIL` o la cuenta más
    antigua) y construye un payload con `owner_id` **de la resolución**, nunca
    del body.

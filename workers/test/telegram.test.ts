@@ -6,6 +6,12 @@ import {
 } from "../../src/lib/server/telegram";
 import type { ServerEnv } from "../../src/lib/server/env";
 
+/**
+ * Nota: los topes del webhook (cuerpo ~1 MB y 100 updates por petición) viven
+ * en el handler Hono (`src/pages/api/telegram/index.ts`) con las constantes
+ * `MAX_TELEGRAM_BODY_BYTES` / `MAX_TELEGRAM_UPDATES`; se cubren por integración,
+ * no aquí.
+ */
 const baseEnv = {
   TELEGRAM_WEBHOOK_SECRET: "s3cr3t",
   TELEGRAM_PUBLIC_USERNAME: "@MiSuiteBot",
@@ -71,9 +77,18 @@ describe("verifyTelegramSecret", () => {
     expect(verifyTelegramSecret(baseEnv, null)).toBe(false);
   });
 
-  it("sin secreto configurado no puede verificar y acepta", () => {
+  it("sin secreto configurado rechaza siempre (fail-closed)", () => {
     const env = {} as ServerEnv;
-    expect(verifyTelegramSecret(env, null)).toBe(true);
+    expect(verifyTelegramSecret(env, null)).toBe(false);
+  });
+
+  it("con cabecera pero sin secreto configurado también rechaza", () => {
+    const env = {} as ServerEnv;
+    expect(verifyTelegramSecret(env, "s3cr3t")).toBe(false);
+  });
+
+  it("rechaza una cabecera ausente aunque haya secreto", () => {
+    expect(verifyTelegramSecret(baseEnv, null)).toBe(false);
   });
 });
 

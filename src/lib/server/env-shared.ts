@@ -22,6 +22,12 @@ export interface ServerEnv extends ToolEnv {
   TELEGRAM_PUBLIC_USERNAME?: string;
   /** Cuenta que recibe las conversaciones públicas (por defecto, la más antigua). */
   SUPPORT_OWNER_EMAIL?: string;
+  /**
+   * Allowlist de emails con acceso a `/team` (separados por comas). Si se
+   * omite, solo el dueño de los datos (`SUPPORT_OWNER_EMAIL` o la cuenta más
+   * antigua) puede usar la bandeja.
+   */
+  SUPPORT_AGENT_EMAILS?: string;
 }
 
 export type EnvRecord = Record<string, string | undefined>;
@@ -124,5 +130,6 @@ export function buildServerEnv(
     TELEGRAM_WEBHOOK_SECRET: read("TELEGRAM_WEBHOOK_SECRET"),
     TELEGRAM_PUBLIC_USERNAME: read("TELEGRAM_PUBLIC_USERNAME"),
     SUPPORT_OWNER_EMAIL: read("SUPPORT_OWNER_EMAIL"),
+    SUPPORT_AGENT_EMAILS: read("SUPPORT_AGENT_EMAILS"),
   };
 }

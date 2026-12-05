@@ -5,7 +5,7 @@
 ```bash
 git status                       # árbol limpio
 bun run check                    # 0 errores
-bun test                         # 50 tests
+bun test                         # 87 tests
 bun run lint                     # 0 errores
 bun run deploy
 ```

@@ -14,6 +14,12 @@ import type { ServerEnv } from "./env";
 const API_BASE = "https://api.telegram.org";
 const MAX_MESSAGE_CHARS = 4_096;
 
+/** Tamaño máximo aceptado del cuerpo del webhook (~1 MB). */
+export const MAX_TELEGRAM_BODY_BYTES = 1_000_000;
+
+/** Máximo de actualizaciones procesadas por petición. */
+export const MAX_TELEGRAM_UPDATES = 100;
+
 export function isTelegramConfigured(env: ServerEnv): boolean {
   return Boolean(env.TELEGRAM_BOT_TOKEN);
 }
@@ -110,14 +116,18 @@ export function parseTelegramUpdates(
 }
 
 /**
- * Comprueba `X-Telegram-Bot-Api-Secret-Token`. Si no hay secreto configurado,
- * no se puede verificar y se acepta (configúralo siempre en producción).
+ * Comprueba `X-Telegram-Bot-Api-Secret-Token`.
+ *
+ * **Fail-closed:** sin `TELEGRAM_WEBHOOK_SECRET` no hay forma de autenticar la
+ * petición, así que se rechaza (nunca se acepta por omisión). Configura el
+ * secreto siempre, también en producción: es la única prueba de que el POST
+ * viene de Telegram.
  */
 export function verifyTelegramSecret(
   env: ServerEnv,
   header: string | null,
 ): boolean {
-  if (!env.TELEGRAM_WEBHOOK_SECRET) return true;
+  if (!env.TELEGRAM_WEBHOOK_SECRET) return false;
   if (!header) return false;
   return timingSafeEqual(header, env.TELEGRAM_WEBHOOK_SECRET);
 }

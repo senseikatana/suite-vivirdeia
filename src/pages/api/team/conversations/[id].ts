@@ -5,6 +5,7 @@ import { getEnv, type ServerEnv } from "@/lib/server/env";
 import {
   addMessage,
   getConversation,
+  isSupportAgent,
   listMessages,
   resolveSupportOwner,
   setConversationStatus,
@@ -21,11 +22,15 @@ function createApp(locals: App.Locals) {
 
   app.get("/api/team/conversations/:id", async (c) => {
     if (!locals.user?.id) return c.json({ error: "Unauthorized" }, 401);
+    if (!(await isSupportAgent(c.env, locals.user))) {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+
     const record = await getConversation(c.env, c.req.param("id"));
     if (!record) return c.json({ error: "No encontrada" }, 404);
 
-    const ownerId = (await resolveSupportOwner(c.env)) ?? locals.user.id;
-    if (record.ownerId !== ownerId) {
+    const ownerId = await resolveSupportOwner(c.env);
+    if (!ownerId || record.ownerId !== ownerId) {
       return c.json({ error: "No encontrada" }, 404);
     }
 
@@ -43,11 +48,15 @@ function createApp(locals: App.Locals) {
 
   app.post("/api/team/conversations/:id", async (c) => {
     if (!locals.user?.id) return c.json({ error: "Unauthorized" }, 401);
+    if (!(await isSupportAgent(c.env, locals.user))) {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+
     const record = await getConversation(c.env, c.req.param("id"));
     if (!record) return c.json({ error: "No encontrada" }, 404);
 
-    const ownerId = (await resolveSupportOwner(c.env)) ?? locals.user.id;
-    if (record.ownerId !== ownerId) {
+    const ownerId = await resolveSupportOwner(c.env);
+    if (!ownerId || record.ownerId !== ownerId) {
       return c.json({ error: "No encontrada" }, 404);
     }
 
