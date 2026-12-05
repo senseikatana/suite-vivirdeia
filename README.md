@@ -172,8 +172,8 @@ empaquetar el Worker y sube los assets con
 `gh release upload "$tag" artifacts/* --clobber`.
 
 ```bash
-bun run release:assets -- v0.3.1
-# equivale a: bash scripts/release-assets.sh v0.3.1
+bun run release:assets -- v0.4.0
+# equivale a: bash scripts/release-assets.sh v0.4.0
 ```
 
 El tag es el primer argumento; la versión del nombre de archivo sale de él
@@ -182,8 +182,8 @@ por git):
 
 | Archivo                                | Contenido                                            |
 | :------------------------------------- | :--------------------------------------------------- |
-| `suite-vivirdeia-v0.3.1-worker.tar.gz` | Build SSR completo (`dist-worker/`) para Unix.       |
-| `suite-vivirdeia-v0.3.1-worker.zip`    | El mismo build en zip (Windows y descargas simples). |
+| `suite-vivirdeia-v0.4.0-worker.tar.gz` | Build SSR completo (`dist-worker/`) para Unix.       |
+| `suite-vivirdeia-v0.4.0-worker.zip`    | El mismo build en zip (Windows y descargas simples). |
 | `SHA256SUMS`                           | SHA-256 de los dos archivos anteriores.              |
 
 Antes de empaquetar verifica que no haya `.env`, `.dev.vars`, `node_modules`,
