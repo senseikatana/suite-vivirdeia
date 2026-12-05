@@ -18,7 +18,7 @@ import type {
   ToolAnswers,
   ToolDefinition,
   ToolRunResult,
-} from "../../shared";
+} from "../../../shared/types";
 
 // Re-export del contrato para que el backend tenga un único punto de import.
 export type {

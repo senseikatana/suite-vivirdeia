@@ -10,20 +10,20 @@
  */
 import type { Tool, ToolDefinition } from "../types";
 
-/** Mapa inmutable en lectura: slug → implementación. */
+/** Mapa slug → implementación. */
 const registry: Record<string, Tool> = Object.create(null) as Record<
   string,
   Tool
 >;
 
 /**
- * Registra una herramienta. Idempotente por intención: un slug duplicado lanza
- * para fallar rápido en desarrollo (dos herramientas no pueden pisarse).
+ * Registra una herramienta. Un slug duplicado lanza para fallar rápido en
+ * desarrollo (dos herramientas no pueden pisarse).
  */
 export function registerTool(tool: Tool): void {
   if (!tool.slug)
     throw new Error("registerTool: la herramienta necesita un `slug`");
-  if (registry[tool.slug]) {
+  if (Object.prototype.hasOwnProperty.call(registry, tool.slug)) {
     throw new Error(`registerTool: el slug "${tool.slug}" ya está registrado`);
   }
   registry[tool.slug] = tool;
@@ -46,7 +46,10 @@ export function listTools(): Tool[] {
  * frontend reciba solo lo necesario para pintar el Wizard.
  */
 export function listToolDefinitions(): ToolDefinition[] {
-  return listTools().map(({ run: _run, ...definition }) => definition);
+  return listTools().map((tool) => {
+    const { run: _run, ...definition } = tool;
+    return definition satisfies ToolDefinition;
+  });
 }
 
 /** Nº de herramientas registradas (útil para health checks). */
