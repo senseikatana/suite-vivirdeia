@@ -1,8 +1,19 @@
 /// <reference types="astro/client" />
+/// <reference types="@cloudflare/workers-types" />
 
-/** Bindings del Worker en Cloudflare (Astro v6+). */
-declare module "cloudflare:workers" {
-  export const env: Record<string, string | undefined>;
+/**
+ * Bindings del Worker en Cloudflare (Astro v6+).
+ *
+ * `cloudflare:workers` lo declara `@cloudflare/workers-types`; aquí solo
+ * ampliamos `Cloudflare.Env` con los bindings que no son strings.
+ */
+declare namespace Cloudflare {
+  interface Env {
+    /** Namespace del Durable Object que atiende Telegram (una instancia/chat). */
+    TELEGRAM_AGENT?: DurableObjectNamespace<
+      import("./lib/server/telegram-agent").TelegramAgent
+    >;
+  }
 }
 
 /** Variables de entorno cargadas desde `.env` (solo servidor salvo PUBLIC_). */

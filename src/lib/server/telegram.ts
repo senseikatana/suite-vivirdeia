@@ -136,19 +136,48 @@ function splitText(text: string): string[] {
   return chunks;
 }
 
-/** Envía un mensaje de texto. Devuelve `false` si el canal no está listo. */
-export async function sendTelegramText(
+/** Error de envío a Telegram con la información necesaria para decidir reintentos. */
+export class TelegramSendError extends Error {
+  /** `true` para fallos transitorios (red, 429, 5xx). */
+  readonly retryable: boolean;
+  /** Código HTTP de Telegram, si hubo respuesta. */
+  readonly status: number | null;
+
+  constructor(
+    message: string,
+    options: { retryable: boolean; status?: number | null; cause?: unknown },
+  ) {
+    super(message, { cause: options.cause });
+    this.name = "TelegramSendError";
+    this.retryable = options.retryable;
+    this.status = options.status ?? null;
+  }
+}
+
+/**
+ * Envía un mensaje y **lanza** si falla. Pensado para el `TelegramAgent`,
+ * que envuelve la llamada en `this.retry()` y solo reintenta errores
+ * transitorios (red, 429 y 5xx). Los 4xx suelen ser un chat o token inválido:
+ * reintentarlos no arregla nada.
+ */
+export async function sendTelegramTextStrict(
   env: ServerEnv,
   chatId: string,
   body: string,
-): Promise<boolean> {
-  if (!isTelegramConfigured(env)) return false;
+): Promise<void> {
+  if (!isTelegramConfigured(env)) {
+    throw new TelegramSendError("Telegram no está configurado", {
+      retryable: false,
+    });
+  }
+
   const text = body.trim();
-  if (!text) return false;
+  if (!text) return;
 
   for (const chunk of splitText(text)) {
+    let response: Response;
     try {
-      const response = await fetch(
+      response = await fetch(
         `${API_BASE}/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`,
         {
           method: "POST",
@@ -160,22 +189,48 @@ export async function sendTelegramText(
           }),
         },
       );
-
-      if (!response.ok) {
-        console.error(
-          "[telegram] envío fallido",
-          response.status,
-          (await response.text()).slice(0, 500),
-        );
-        return false;
-      }
     } catch (err) {
       console.error("[telegram] error de red", err);
-      return false;
+      throw new TelegramSendError("No se pudo contactar con Telegram", {
+        retryable: true,
+        cause: err,
+      });
+    }
+
+    if (!response.ok) {
+      const detail = (await response.text()).slice(0, 500);
+      console.error("[telegram] envío fallido", response.status, detail);
+      throw new TelegramSendError(
+        `Telegram respondió ${response.status}: ${detail}`,
+        {
+          retryable: response.status === 429 || response.status >= 500,
+          status: response.status,
+        },
+      );
     }
   }
+}
 
-  return true;
+/**
+ * Envía un mensaje de texto. Devuelve `false` si el canal no está listo o si
+ * el envío falla. Se mantiene para los flujos que no necesitan reintentos
+ * (por ejemplo, la respuesta manual del equipo).
+ */
+export async function sendTelegramText(
+  env: ServerEnv,
+  chatId: string,
+  body: string,
+): Promise<boolean> {
+  if (!body.trim()) return false;
+  try {
+    await sendTelegramTextStrict(env, chatId, body);
+    return true;
+  } catch (err) {
+    if (!(err instanceof TelegramSendError)) {
+      console.error("[telegram] error inesperado al enviar", err);
+    }
+    return false;
+  }
 }
 
 /** Enlace público `t.me` a partir del usuario del bot. */

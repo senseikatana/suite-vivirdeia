@@ -64,7 +64,7 @@ cuenta será la receptora de la ayuda pública si no defines
 
 ```bash
 bun run check     # astro check
-bun test          # 50 tests
+bun test          # 75 tests
 bun run lint      # ESLint
 bun run format    # Prettier
 ```

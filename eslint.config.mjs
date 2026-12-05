@@ -39,6 +39,12 @@ export default tseslint.config(
           ignoreRestSiblings: true,
         },
       ],
+      // `this.sql` del Agents SDK se usa como tagged template de efecto
+      // (DDL/DML); no es una expresión huérfana.
+      "@typescript-eslint/no-unused-expressions": [
+        "error",
+        { allowTaggedTemplates: true },
+      ],
       "vue/multi-word-component-names": "off",
     },
   },

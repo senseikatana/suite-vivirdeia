@@ -13,7 +13,7 @@
 | Archivo                                        | Función                                                                               |
 | :--------------------------------------------- | :------------------------------------------------------------------------------------ |
 | `astro.config.cloudflare.mjs`                  | Adapter Cloudflare, `outDir: ./dist-worker`, alias de entorno, `envDir: ./env-empty`. |
-| `wrangler.ssr.jsonc`                           | Nombre, compatibilidad, observabilidad. No contiene secretos ni dominio.              |
+| `wrangler.ssr.jsonc`                           | Nombre, compatibilidad, observabilidad y binding/migración del `TelegramAgent`.       |
 | `package.json` → `build:worker` / `deploy:ssr` | Build y subida.                                                                       |
 | `public/_headers`                              | Caché inmutable para `/_astro/*`.                                                     |
 

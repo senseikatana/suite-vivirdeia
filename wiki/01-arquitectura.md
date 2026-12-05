@@ -12,9 +12,10 @@ Mi Suite es una aplicación **SSR** con dos runtimes:
 El mismo código de negocio corre en ambos. La diferencia de entorno se resuelve
 con un alias de Vite:
 
-| Módulo             | Node                     | Cloudflare                                 |
-| :----------------- | :----------------------- | :----------------------------------------- |
-| `@/lib/server/env` | `env.ts` → `process.env` | `env.cloudflare.ts` → `cloudflare:workers` |
+| Módulo                           | Node                                      | Cloudflare                                           |
+| :------------------------------- | :---------------------------------------- | :--------------------------------------------------- |
+| `@/lib/server/env`               | `env.ts` → `process.env`                  | `env.cloudflare.ts` → `cloudflare:workers`           |
+| `@/lib/server/telegram-dispatch` | `telegram-dispatch.ts` → procesa en línea | `telegram-dispatch.cloudflare.ts` → `getAgentByName` |
 
 Los secretos **nunca** se incrustan en el bundle de producción: el build usa
 `envDir: "./env-empty"` para que Vite no cargue `.env`.
@@ -96,6 +97,11 @@ workers/
 
 ## Decisiones de diseño
 
+- **Telegram durable.** En producción el webhook delega en un `TelegramAgent`
+  (una instancia por `chat_id`, un Durable Object con SQLite). El DO deduplica
+  `update_id`, encola los turnos y reintenta envíos; Neon sigue siendo la
+  fuente de verdad del historial. En local (Node) no hay DO y el webhook
+  procesa en línea.
 - **Open/Closed en herramientas.** Añadir una herramienta es crear un módulo en
   `workers/src/lib/tools/definitions/` y registrarlo; ni rutas ni frontend
   cambian.

@@ -13,7 +13,7 @@ import {
 } from "./conversations";
 import type { ServerEnv } from "./env";
 import { runSupportAssistant, wantsHuman } from "./support-assistant";
-import { sendTelegramText } from "./telegram";
+import { planTelegramRetry } from "./telegram-agent-state";
 
 export interface PublicMessage {
   id: string;
@@ -36,12 +36,6 @@ export interface PublicConversation {
 
 const MAX_MESSAGE_CHARS = 4_000;
 const HOURLY_LIMIT = 30;
-
-function asStatus(value: string): ConversationStatus {
-  return value === "waiting" || value === "human" || value === "closed"
-    ? value
-    : "bot";
-}
 
 async function view(
   env: ServerEnv,
@@ -116,6 +110,12 @@ export async function handleVisitorMessage(
     phone?: string | null;
     /** Fuerza la derivación (botón «hablar con una persona»). */
     requestHuman?: boolean;
+    /**
+     * Reanuda un turno ya persistido: no vuelve a insertar el mensaje del
+     * visitante ni consume cuota. Lo usa el `TelegramAgent` cuando reintenta
+     * un update tras un fallo parcial (evita duplicar mensajes en Neon).
+     */
+    skipUserMessage?: boolean;
   },
 ): Promise<PublicConversation | null> {
   const record = await getConversation(env, input.id);
@@ -138,12 +138,14 @@ export async function handleVisitorMessage(
     });
   }
 
-  const used = await recentUserMessageCount(env, record.id);
-  if (used >= HOURLY_LIMIT) {
-    throw new RateLimitError("rate_limited");
-  }
+  if (!input.skipUserMessage) {
+    const used = await recentUserMessageCount(env, record.id);
+    if (used >= HOURLY_LIMIT) {
+      throw new RateLimitError("rate_limited");
+    }
 
-  await addMessage(env, record.id, "user", content);
+    await addMessage(env, record.id, "user", content);
+  }
 
   // Con una persona asignada (o esperándola) el bot no responde.
   if (record.status === "human" || record.status === "waiting") {
@@ -210,7 +212,40 @@ export async function escalate(
   );
 }
 
-/** Entrante de Telegram: guarda, responde y deriva igual que la web. */
+/** Resultado de un turno de Telegram, ya persistido en Neon. */
+export interface TelegramTurnResult {
+  conversationId: string;
+  status: ConversationStatus;
+  /** La conversación requiere (o ya tiene) una persona del equipo. */
+  handoff: boolean;
+  /** Texto a enviar por Telegram, si el turno generó respuesta. */
+  reply: string | null;
+  /** El turno se resolvió en un intento anterior; solo faltaba reenviarlo. */
+  resumed: boolean;
+}
+
+/** Aviso fijo cuando la conversación espera a una persona. */
+export const TELEGRAM_HANDOFF_NOTICE =
+  "Te paso con una persona del equipo. En breve te respondemos por aquí.";
+
+function asStatus(value: string): ConversationStatus {
+  return value === "waiting" || value === "human" || value === "closed"
+    ? value
+    : "bot";
+}
+
+/**
+ * Entrante de Telegram: guarda, responde y deriva igual que la web.
+ *
+ * No envía nada a Telegram: devuelve el texto para que el `TelegramAgent` lo
+ * envíe con reintentos propios. En reintentos (`attempt > 1`) reanuda el turno
+ * en vez de duplicar el mensaje del visitante:
+ *
+ * - si ya hay una respuesta del asistente posterior al último mensaje del
+ *   usuario, la devuelve sin volver a generar;
+ * - si el mensaje del usuario ya se persistió pero no hubo respuesta, pide a
+ *   `handleVisitorMessage` que no lo inserte otra vez.
+ */
 export async function handleTelegramMessage(
   env: ServerEnv,
   input: {
@@ -221,8 +256,10 @@ export async function handleTelegramMessage(
     text: string;
     locale?: Locale;
     brand?: string;
+    /** Intento actual (1 = primera ejecución). */
+    attempt?: number;
   },
-): Promise<void> {
+): Promise<TelegramTurnResult> {
   const record = await findOrCreateConversation(env, {
     ownerId: input.ownerId,
     channel: "telegram",
@@ -230,32 +267,64 @@ export async function handleTelegramMessage(
     visitorName: input.name,
   });
 
-  // Solo reenviamos la respuesta nueva de este turno, no una anterior.
-  const previous = await listMessages(env, record.id, 200);
-  const previousIds = new Set(previous.map((message) => message.id));
+  const content = input.text.trim().slice(0, MAX_MESSAGE_CHARS);
+  const attempt = Math.max(1, input.attempt ?? 1);
+  const before = await listMessages(env, record.id, 200);
+  const beforeIds = new Set(before.map((message) => message.id));
+
+  let skipUserMessage = false;
+
+  const plan = planTelegramRetry(before, content, attempt);
+  if (plan.action === "complete") {
+    const status = asStatus(record.status);
+    return {
+      conversationId: record.id,
+      status,
+      handoff: status !== "bot",
+      reply: status === "closed" ? null : plan.reply,
+      resumed: true,
+    };
+  }
+  if (plan.action === "resume") {
+    skipUserMessage = true;
+  }
 
   const conversation = await handleVisitorMessage(env, {
     id: record.id,
-    content: input.text,
+    content,
     locale: input.locale,
     brand: input.brand,
+    skipUserMessage,
   });
 
-  const lastReply = conversation?.messages
+  const messages = conversation?.messages ?? [];
+  const newReply = messages
     .filter(
-      (message) => message.role === "assistant" && !previousIds.has(message.id),
+      (message) => message.role === "assistant" && !beforeIds.has(message.id),
     )
     .at(-1);
 
-  if (lastReply) {
-    await sendTelegramText(env, input.from, lastReply.content);
-  } else if (conversation?.status === "waiting") {
-    await sendTelegramText(
-      env,
-      input.from,
-      "Te paso con una persona del equipo. En breve te respondemos por aquí.",
-    );
-  }
+  // En reanudaciones la respuesta pudo crearse en el intento anterior.
+  const lastUserIndex = messages.map((m) => m.role).lastIndexOf("user");
+  const resumedReply = skipUserMessage
+    ? messages
+        .slice(lastUserIndex + 1)
+        .filter((message) => message.role === "assistant")
+        .at(-1)
+    : undefined;
+
+  const status = asStatus(conversation?.status ?? record.status);
+  return {
+    conversationId: record.id,
+    status,
+    handoff: status !== "bot",
+    // Una conversación cerrada no debe reenviar respuestas antiguas.
+    reply:
+      status === "closed"
+        ? null
+        : (newReply?.content ?? resumedReply?.content ?? null),
+    resumed: Boolean(resumedReply),
+  };
 }
 
 export class RateLimitError extends Error {
