@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.3.0] - 2026-12-05
+
+Feature release: popup del asistente **Ask AI** con nombre y consultas.
+
+### Added
+
+- Botón flotante **Ask to AI** con texto e icono (antes solo icono).
+- Campo **Tu nombre** en el compositor: se guarda en `localStorage`, se precarga con el nombre de la sesión y personaliza el saludo.
+- El nombre viaja al servidor (`userName`) y se inyecta en el prompt para que el asistente se dirija al usuario por su nombre.
+- Starters de **preguntas y consultas**: “Haz una pregunta”, “Consultar mi conocimiento”, “Analizar una web” y “¿Qué hago ahora?”.
+- El asistente responde también consultas generales, no solo ideas y rediseños.
+
+### Changed
+
+- El panel pasa a titularse **Ask AI** y el botón muestra **Cerrar** al abrirse.
+- Textos actualizados en **es/ca/en/fr**.
+
 ## [0.2.2] - 2026-12-05
 
 Maintenance release with 1 change.
