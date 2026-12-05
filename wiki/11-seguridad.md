@@ -130,6 +130,30 @@ gh secret set GITGUARDIAN_API_KEY --repo senseikatana/suite-vivirdeia
 
 Sin autenticación, el hook omite ggshield y el escaneo sigue con `gitleaks`.
 
+### Automatizar incidentes
+
+`ggshield` detecta, pero no cierra incidentes. Para listar y resolverlos:
+
+```bash
+export GITGUARDIAN_INCIDENTS_TOKEN="..."   # PAT con incidents:read/write
+
+# Listar (dry-run por defecto)
+bun run security:incidents -- --repo senseikatana/suite-vivirdeia
+
+# Ignorar el placeholder histórico
+bun run security:incidents -- \
+  --repo senseikatana/suite-vivirdeia \
+  --file workers/.dev.vars.example \
+  --ignore false_positive --apply
+
+# Resolver un secreto ya rotado
+bun run security:incidents -- --incident 12345 --resolve --apply
+```
+
+Sin `--apply` no se modifica nada. El script nunca imprime valores de secretos.
+El token de `ggshield auth login` no tiene scopes de incidentes; usa un PAT
+aparte solo para esta automatización.
+
 ### Rotación
 
 La tabla de la sección anterior indica cuándo rotar. Para activar GitGuardian y

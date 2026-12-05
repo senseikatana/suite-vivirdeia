@@ -222,6 +222,39 @@ GOBIN="$HOME/.local/bin" go install github.com/zricethezav/gitleaks/v8@latest
 gitleaks detect --redact --config .gitleaks.toml --source .
 ```
 
+### Automatizar incidentes
+
+`ggshield` escanea, pero no cierra incidentes. Para eso está
+`scripts/gitguardian-incidents.mjs`:
+
+```bash
+# Token solo local, con scopes incidents:read e incidents:write
+export GITGUARDIAN_INCIDENTS_TOKEN="..."
+
+# Listar (dry-run por defecto; no modifica nada)
+bun run security:incidents -- --repo senseikatana/suite-vivirdeia
+bun run security:incidents -- --repo senseikatana/obsidian-vault-gh --limit 50
+
+# Ignorar el placeholder histórico
+bun run security:incidents -- \
+  --repo senseikatana/suite-vivirdeia \
+  --file workers/.dev.vars.example \
+  --ignore false_positive --apply
+
+# Resolver un secreto ya rotado/revocado
+bun run security:incidents -- --incident 12345 --resolve --apply
+
+# Resolver sin marcar el secreto como revocado
+bun run security:incidents -- --incident 12345 --resolve \
+  --secret-revoked false --apply
+```
+
+Sin `--apply` **no se modifica nada**. El script no imprime valores de secretos:
+solo ID, detector, severidad, repositorio, fichero y estado. Requiere un PAT con
+`incidents:read` e `incidents:write`; el token de `ggshield auth login` solo
+tiene `scan` y no sirve para esta tarea. No guardes ese PAT en el repo ni en el
+secret de GitHub: es una credencial local de administración.
+
 ### `.gitguardian.yaml` y `.gitleaks.toml`
 
 Ambos ficheros **no contienen secretos**: solo excluyen falsos positivos

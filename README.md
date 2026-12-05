@@ -113,6 +113,7 @@ comando aparte. El historial sigue en Neon (`conversation` /
 
 ```bash
 bun run security:scan       # .env, ficheros sensibles, patrones y auditoría
+bun run security:incidents  # listar/resolver incidentes de GitGuardian (dry-run)
 bun audit --production      # CVEs de dependencias de producción
 ```
 
