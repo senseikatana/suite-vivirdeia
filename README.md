@@ -132,11 +132,12 @@ bun audit --production      # CVEs de dependencias de producción
 | Comando                | Acción                                              |
 | :--------------------- | :-------------------------------------------------- |
 | `bun run check`        | `astro check` (tipos en `.astro`, `.ts` y `.vue`).  |
-| `bun test`             | Tests con `bun test` (87 tests).                    |
+| `bun test`             | Tests con `bun test` (94 tests).                    |
 | `bun run lint`         | ESLint (0 errores esperados; 2 avisos de `v-html`). |
 | `bun run format`       | Prettier sobre todo el repo.                        |
-| `bun run build`        | Build SSR local (adaptador Node) a `./dist`.        |
-| `bun run build:worker` | Build SSR para Cloudflare a `./dist-worker`.        |
+| `bun run clean`        | `rimraf` de `dist`, `dist-worker` y `artifacts`.    |
+| `bun run build`        | Limpia `dist` y build SSR local (Node).             |
+| `bun run build:worker` | Limpia `dist-worker` y build SSR para Cloudflare.   |
 | `bun run preview`      | Sirve el build local.                               |
 
 ### Base de datos (Neon + Drizzle)
@@ -257,7 +258,7 @@ bun run deploy
 - Los secretos **no** se incrustan en el bundle: en Workers `getEnv` lee el
   binding `env` de `cloudflare:workers` (alias de Vite en
   `astro.config.cloudflare.mjs`); en local lee `process.env` (Bun carga
-  `.env`). El build fija `envDir` a `.env-empty` para que Vite no cargue `.env`.
+  `.env`). El build fija `envDir: false` para que Vite no cargue `.env`.
 - `deploy:ssr` elimina el `dist-worker/server/.dev.vars` que genera el adaptador
   antes de subir el Worker.
 - `workers_dev: false`: la única URL pública es el dominio.

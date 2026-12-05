@@ -33,7 +33,7 @@ export default defineConfig({
     // No cargues `.env` en el build de producción: los secretos llegan como
     // bindings/secretos del Worker en runtime y no deben quedar incrustados
     // en el bundle desplegado.
-    envDir: "./env-empty",
+    envDir: false,
     resolve: {
       // En Workers el entorno se lee de `cloudflare:workers` (Astro v6+
       // eliminó `locals.runtime.env`). En Node se mantiene `env.ts`.

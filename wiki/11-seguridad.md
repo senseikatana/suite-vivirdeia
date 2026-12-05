@@ -29,7 +29,7 @@
 ## Secretos
 
 - En producción viven como secretos del Worker; nunca en el bundle.
-- `astro.config.cloudflare.mjs` fija `envDir: ./env-empty` para que Vite no
+- `astro.config.cloudflare.mjs` fija `envDir: false` para que Vite no
   cargue `.env`.
 - `getEnv` lee `cloudflare:workers` en Workers y `process.env` en Node.
 - `.env` y `.dev.vars` están ignorados por git; no hay un `.env` separado en

@@ -8,9 +8,9 @@
   "scripts": {
     "dev": "astro dev",
     "deploy": "bun run deploy:ssr",
-    "deploy:ssr": "bun run build:worker && rm -f dist-worker/server/.dev.vars && bunx wrangler deploy --config dist-worker/server/wrangler.json",
-    "build:worker": "astro build --config astro.config.cloudflare.mjs && rm -f dist-worker/server/.dev.vars",
-    "build": "astro build",
+    "deploy:ssr": "bun run build:worker && rimraf dist-worker/server/.dev.vars && bunx wrangler deploy --config dist-worker/server/wrangler.json",
+    "build:worker": "rimraf dist-worker && astro build --config astro.config.cloudflare.mjs && rimraf dist-worker/server/.dev.vars",
+    "build": "rimraf dist && astro build",
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check",
@@ -20,12 +20,13 @@
     "db:push": "drizzle-kit push --config workers/drizzle.config.ts",
     "auth:generate": "bunx @better-auth/cli@latest generate --config workers/better-auth.config.ts --output workers/src/db/schema.ts",
     "typecheck:worker": "tsc -p workers/tsconfig.json --noEmit",
-    "release:assets": "bash scripts/release-assets.sh",
+    "release:assets": "rimraf artifacts && bash scripts/release-assets.sh",
     "security:scan": "bash scripts/security-scan.sh",
     "format": "prettier --write .",
     "lint": "eslint .",
     "prepare": "husky",
-    "architecture:check": "bun scripts/check-architecture.mjs"
+    "architecture:check": "bun scripts/check-architecture.mjs",
+    "clean": "rimraf dist dist-worker artifacts"
   },
   "dependencies": {
     "@astrojs/vue": "^7.1.6",
@@ -65,6 +66,7 @@
     "postcss": "^8.5.34",
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^1.1.2",
+    "rimraf": "^6.1.4",
     "tailwind-merge": "^3.7.1",
     "tailwindcss": "^4.3.5",
     "typescript": "6",

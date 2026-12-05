@@ -18,7 +18,7 @@ con un alias de Vite:
 | `@/Features/Support/Adapters/Telegram/Dispatch` | `Dispatch.ts` → procesa en línea | `DispatchCloudflare.ts` → `getAgentByName` |
 
 Los secretos **nunca** se incrustan en el bundle de producción: el build usa
-`envDir: "./env-empty"` para que Vite no cargue `.env`.
+`envDir: false` para que Vite no cargue `.env`.
 
 ## Capas
 

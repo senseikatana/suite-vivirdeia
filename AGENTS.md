@@ -30,11 +30,15 @@ bun run architecture:check # Domain/UseCases/UI sin frameworks ni adaptadores
 ### Build y despliegue
 
 ```bash
+bun run clean          # rimraf dist, dist-worker y artifacts
 bun run build          # SSR local (Node) -> ./dist
 bun run build:worker   # SSR Cloudflare -> ./dist-worker
-bun run deploy         # build:worker + wrangler deploy (producción)
+bun run deploy         # clean dist-worker + build:worker + wrangler deploy
 bunx wrangler tail suite-vivirdeia
 ```
+
+Los builds limpian su carpeta de salida con `rimraf` antes de regenerarla. El
+`envDir` del build Cloudflare es `false` (no hay carpeta `env-empty`).
 
 Verifica tras desplegar:
 

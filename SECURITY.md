@@ -112,7 +112,7 @@ Resultado comprobado el **2026-12-05** sobre la rama `security-hardening`:
 - **Nunca** se declaran en `wrangler.ssr.jsonc`, en `package.json`, en el
   bundle ni en el repositorio.
 - `getEnv` lee el binding `env` de `cloudflare:workers` en Workers y
-  `process.env` en local. El build de Cloudflare fija `envDir: ./env-empty`
+  `process.env` en local. El build de Cloudflare fija `envDir: false`
   para que Vite **no** cargue el `.env`.
 - Para listar nombres sin valores:
   `bunx wrangler secret list --name suite-vivirdeia`.

@@ -188,7 +188,7 @@ Reglas de la facade:
   - `@/Features/Support/Adapters/Telegram/Dispatch` →
     `DispatchCloudflare.ts` (`getAgentByName`).
 - Los secretos **nunca** se incrustan en el bundle: el build usa
-  `envDir: "./env-empty"`.
+  `envDir: false`.
 
 ## Seguridad
 
