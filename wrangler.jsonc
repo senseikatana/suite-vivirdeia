@@ -7,10 +7,4 @@
     "directory": "./dist-static",
     "not_found_handling": "single-page-application",
   },
-  "routes": [
-    {
-      "pattern": "suite.senseikatana.com",
-      "custom_domain": true,
-    },
-  ],
 }

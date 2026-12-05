@@ -74,16 +74,32 @@ Netlify o cualquier hosting de archivos.
 ### Cloudflare Workers (recomendado)
 
 `wrangler.jsonc` sirve `dist-static/` como assets con fallback SPA
-(`not_found_handling: "single-page-application"`) y enlaza el dominio
-`suite.senseikatana.com` como custom domain.
+(`not_found_handling: "single-page-application"`).
 
 ```bash
 bun run deploy          # build + wrangler deploy
 ```
 
-Si el dominio aún no está en la zona de Cloudflare, quita `routes` del
-`wrangler.jsonc`, despliega y añade el custom domain desde el panel
-(**Workers & Pages → suite-vivirdeia → Settings → Domains & Routes**).
+El Worker queda en `https://suite-vivirdeia.senseikatanacom.workers.dev`. El
+dominio `suite.senseikatana.com` se enlaza **una sola vez** como custom domain
+y no se declara en `wrangler.jsonc` (si se declara, cada deploy falla mientras
+exista un registro DNS previo).
+
+Para enlazarlo:
+
+1. En Cloudflare → `senseikatana.com` → **DNS → Records**, borra cualquier
+   registro de `suite` (A/CNAME) que apunte a otro hosting (p. ej. Surge).
+2. En **Workers & Pages → suite-vivirdeia → Settings → Domains & Routes**,
+   añade `suite.senseikatana.com` como custom domain.
+
+También se puede hacer por API:
+
+```bash
+curl -X PUT "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/workers/domains" \
+  -H "Authorization: Bearer <TOKEN con Workers y DNS>" \
+  -H "content-type: application/json" \
+  -d '{"environment":"production","hostname":"suite.senseikatana.com","service":"suite-vivirdeia","zone_id":"<ZONE_ID>","zone_name":"senseikatana.com"}'
+```
 
 ### Surge
 
