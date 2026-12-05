@@ -1,17 +1,23 @@
+set -e
+
 bunx lint-staged
 
 # Escaneo de secretos en el commit entrante.
-# Opcional: si ggshield no está instalado o no hay GITGUARDIAN_API_KEY, se
-# avisa y NO se bloquea el commit (la falta de la herramienta/clave no debe
-# impedir trabajar).
+# Acepta autenticación interactiva (`ggshield auth login`) o la variable
+# GITGUARDIAN_API_KEY. Si no hay autenticación, avisa y NO bloquea el commit.
 if command -v ggshield >/dev/null 2>&1; then
-  if [ -n "${GITGUARDIAN_API_KEY:-}" ]; then
-    ggshield secret scan pre-commit
+  gg_out="$(ggshield secret scan pre-commit 2>&1)" || gg_code=$?
+  gg_code="${gg_code:-0}"
+  if [ "$gg_code" -eq 0 ]; then
+    printf '%s\n' "$gg_out"
+  elif printf '%s' "$gg_out" | grep -qiE 'API key is needed|unauthorized|not authenticated|authentication|ggshield auth login'; then
+    echo "⚠️  ggshield instalado pero sin autenticar: se omite el escaneo."
+    echo "    Ejecuta 'ggshield auth login' o exporta GITGUARDIAN_API_KEY."
   else
-    echo "⚠️  ggshield instalado pero sin GITGUARDIAN_API_KEY: se omite el escaneo."
-    echo "    Exporta GITGUARDIAN_API_KEY (scope 'scan') para activarlo."
+    printf '%s\n' "$gg_out"
+    exit "$gg_code"
   fi
 else
   echo "⚠️  ggshield no está instalado: se omite el escaneo de secretos del commit."
-  echo "    Instálalo con 'pipx install ggshield' y configura GITGUARDIAN_API_KEY."
+  echo "    Instálalo con 'pipx install ggshield' y ejecuta 'ggshield auth login'."
 fi

@@ -146,40 +146,81 @@ Resultado comprobado el **2026-12-05** sobre la rama `security-hardening`:
 secreto (claves de nube, tokens de GitHub, claves privadas, etc.) mediante
 `ggshield`. Se usa en tres capas:
 
-| Capa           | Fichero                          | Comportamiento                                                                      |
-| :------------- | :------------------------------- | :---------------------------------------------------------------------------------- |
-| CI (GitHub)    | `.github/workflows/security.yml` | Escanea el push/PR con historial completo. Se **omite** si falta la API key.        |
-| Hook local     | `.husky/pre-commit`              | Escanea si `ggshield` existe **y** hay `GITGUARDIAN_API_KEY`; si no, avisa y sigue. |
-| Escaneo manual | `scripts/security-scan.sh`       | Ejecuta `ggshield`/`gitleaks` si existen y aplica comprobaciones propias.           |
+| Capa           | Fichero                          | Comportamiento                                                                     |
+| :------------- | :------------------------------- | :--------------------------------------------------------------------------------- |
+| CI (GitHub)    | `.github/workflows/security.yml` | Escanea el push/PR con historial completo. Se **omite** si falta la API key.       |
+| Hook local     | `.husky/pre-commit`              | Escanea si hay autenticación (`auth login` o `GITGUARDIAN_API_KEY`); si no, avisa. |
+| Escaneo manual | `scripts/security-scan.sh`       | Ejecuta `ggshield`/`gitleaks` si existen y aplica comprobaciones propias.          |
 
 ### Activar en CI
 
-1. Crea una cuenta en GitGuardian y una API key con scope **`scan`**.
-2. En GitHub: **Settings → Secrets and variables → Actions → New repository
-   secret**.
-3. Nombre: `GITGUARDIAN_API_KEY`. Valor: la clave (nunca la escribas en el
-   repositorio).
+1. Crea una cuenta o inicia sesión en
+   <https://dashboard.gitguardian.com/auth/login>.
+2. Crea el token en **Dashboard → API**:
+   - **Service account** (recomendado para CI):
+     <https://dashboard.gitguardian.com/api/service-accounts>. Es un token de
+     máquina, independiente de tu usuario.
+   - **Personal access token** (alternativa):
+     <https://dashboard.gitguardian.com/api/personal-access-tokens>.
+   - Scope mínimo: **`scan`**. Copia el token una sola vez.
+3. En GitHub: **Settings → Secrets and variables → Actions → New repository
+   secret**, nombre `GITGUARDIAN_API_KEY`.
+   También puedes hacerlo desde la terminal:
+
+   ```bash
+   gh secret set GITGUARDIAN_API_KEY --repo senseikatana/suite-vivirdeia
+   ```
+
+   El comando pide el valor de forma interactiva; no lo pases por el chat ni lo
+   escribas en el repositorio.
+
 4. El job `GitGuardian secret scan` se activa en el siguiente push/PR. Sin la
    clave, el paso se marca como omitido y el job no falla.
 
 ### Activar en local
 
+La forma recomendada es dejar que `ggshield` cree y guarde el token por ti:
+
 ```bash
-# ggshield (Python aislado con pipx)
+# Instalación aislada
 python3 -m pip install --user pipx
 pipx install ggshield
-export GITGUARDIAN_API_KEY="..."   # scope scan; no lo escribas en el repo
-ggshield secret scan pre-commit
 
-# gitleaks (Go)
+# Login interactivo: abre el navegador y guarda el token automáticamente
+ggshield auth login
+
+# Alternativa sin navegador (SSH, contenedor): muestra URL + código
+ggshield auth login --method oob
+```
+
+Si prefieres crear el token a mano, hazlo en
+<https://dashboard.gitguardian.com/api/personal-access-tokens> (scope `scan`) y
+luego:
+
+```bash
+ggshield auth login --method token   # pega el token; queda guardado
+# o bien:
+export GITGUARDIAN_API_KEY="..."     # solo en tu shell, nunca en el repo
+```
+
+Verificación:
+
+```bash
+ggshield secret scan pre-commit
+bun run security:scan
+```
+
+El hook `.husky/pre-commit` intenta el escaneo y, si `ggshield` responde que
+falta autenticación, avisa y continúa: la falta de clave o de herramienta nunca
+bloquea el commit. Funciona tanto con `ggshield auth login` como con
+`GITGUARDIAN_API_KEY`.
+
+`gitleaks` no necesita clave:
+
+```bash
 GOBIN="$HOME/.local/bin" go install github.com/zricethezav/gitleaks/v8@latest
 gitleaks detect --redact --config .gitleaks.toml --source .
 ```
-
-El hook `.husky/pre-commit` ejecuta `ggshield secret scan pre-commit` **solo si
-el binario existe y `GITGUARDIAN_API_KEY` está definida**. Sin clave, avisa y
-continúa: la falta de la herramienta o de la clave nunca bloquea el commit.
-`gitleaks` no necesita clave y se ejecuta desde `bun run security:scan`.
 
 ### `.gitguardian.yaml` y `.gitleaks.toml`
 

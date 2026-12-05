@@ -88,13 +88,13 @@ anónimo como capacidad.
 
 ### Escaneo y auditoría
 
-| Capa       | Herramienta                         | Comportamiento                                                        |
-| :--------- | :---------------------------------- | :-------------------------------------------------------------------- |
-| CI         | GitGuardian (`GITGUARDIAN_API_KEY`) | Escanea push/PR; se omite si falta la clave.                          |
-| Pre-commit | `ggshield secret scan pre-commit`   | Solo si está instalado **y** hay `GITGUARDIAN_API_KEY`; si no, avisa. |
-| Manual     | `gitleaks`                          | Escanea el historial con `.gitleaks.toml`; no necesita clave.         |
-| Manual     | `bun run security:scan`             | `.env`, ficheros sensibles, ggshield/gitleaks y auditoría.            |
-| Runtime    | `bun audit --production`            | Puerta de CVEs de producción; hoy también dev está limpio.            |
+| Capa       | Herramienta                         | Comportamiento                                                     |
+| :--------- | :---------------------------------- | :----------------------------------------------------------------- |
+| CI         | GitGuardian (`GITGUARDIAN_API_KEY`) | Escanea push/PR; se omite si falta la clave.                       |
+| Pre-commit | `ggshield secret scan pre-commit`   | Si hay `auth login` o `GITGUARDIAN_API_KEY`; si no, avisa y sigue. |
+| Manual     | `gitleaks`                          | Escanea el historial con `.gitleaks.toml`; no necesita clave.      |
+| Manual     | `bun run security:scan`             | `.env`, ficheros sensibles, ggshield/gitleaks y auditoría.         |
+| Runtime    | `bun audit --production`            | Puerta de CVEs de producción; hoy también dev está limpio.         |
 
 ```bash
 bun run security:scan
@@ -111,8 +111,24 @@ el vector de prueba en `workers/test/crypto.test.ts` y el antiguo
 real).
 
 Herramientas instaladas en local: `pipx` + `ggshield` 1.57 y `gitleaks` (Go).
-`ggshield` queda a la espera de `GITGUARDIAN_API_KEY`; sin clave, el hook lo
-omite y el escaneo sigue con `gitleaks`.
+Para autenticar `ggshield`, lo más simple es:
+
+```bash
+ggshield auth login          # abre el navegador y guarda el token
+```
+
+También puedes crear un token manual en
+<https://dashboard.gitguardian.com/api/personal-access-tokens> (scope `scan`) y
+usar `ggshield auth login --method token` o `export GITGUARDIAN_API_KEY`. Para
+CI, usa preferentemente una **service account** en
+<https://dashboard.gitguardian.com/api/service-accounts> y guárdala como
+`GITGUARDIAN_API_KEY` en GitHub Secrets:
+
+```bash
+gh secret set GITGUARDIAN_API_KEY --repo senseikatana/suite-vivirdeia
+```
+
+Sin autenticación, el hook omite ggshield y el escaneo sigue con `gitleaks`.
 
 ### Rotación
 

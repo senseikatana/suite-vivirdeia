@@ -128,19 +128,15 @@ fi
 section "5. Escáneres de secretos externos (opcionales)"
 
 if command -v ggshield >/dev/null 2>&1; then
-  if [ -z "${GITGUARDIAN_API_KEY:-}" ]; then
-    warn "ggshield instalado sin GITGUARDIAN_API_KEY; se omite (exporta la clave para activarlo)"
+  gg_out="$(mktemp)"
+  if ggshield secret scan path -r . >"$gg_out" 2>&1; then
+    ok "ggshield: sin secretos detectados"
+  elif grep -qiE 'API key is needed|unauthorized|api key|not authenticated|authentication|ggshield auth login' "$gg_out"; then
+    warn "ggshield instalado pero sin autenticar; ejecuta 'ggshield auth login' o exporta GITGUARDIAN_API_KEY"
   else
-    gg_out="$(mktemp)"
-    if ggshield secret scan path -r . >"$gg_out" 2>&1; then
-      ok "ggshield: sin secretos detectados"
-    elif grep -qiE 'unauthorized|api key|not authenticated|authentication' "$gg_out"; then
-      warn "ggshield no pudo autenticarse; revisa GITGUARDIAN_API_KEY"
-    else
-      fail "ggshield detectó posibles secretos (ejecuta 'ggshield secret scan path -r .')"
-    fi
-    rm -f "$gg_out"
+    fail "ggshield detectó posibles secretos (ejecuta 'ggshield secret scan path -r .')"
   fi
+  rm -f "$gg_out"
 else
   warn "ggshield no instalado; se omite (instala: pipx install ggshield)"
 fi
