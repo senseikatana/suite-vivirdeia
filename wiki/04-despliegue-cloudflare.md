@@ -45,6 +45,52 @@ Current Version ID: <uuid>
 **“No targets deployed” es normal**: el custom domain ya está enlazado y el
 deploy no recrea rutas. Lo importante es `Uploaded ...` y el `Version ID`.
 
+## Release: tag, GitHub Release y assets
+
+El versionado no se automatiza desde el repositorio. La función global
+`onGit push -r` (y `onGit release`) del shell calcula el SemVer, sincroniza
+`package.json` y `README.md`, escribe la entrada del `CHANGELOG.md`, crea y sube
+el tag y crea el GitHub Release. Su hook global ejecuta después:
+
+```bash
+bun run release:assets -- "$tag"
+gh release upload "$tag" artifacts/* --clobber
+```
+
+`release:assets` es un alias de `bash scripts/release-assets.sh vX.Y.Z` y hace:
+
+1. `bun run build:worker` (el propio script elimina `server/.dev.vars`).
+2. Comprueba que `dist-worker` no contenga `.env`, `.env.*`, `.dev.vars`,
+   `node_modules`, `.git`, patrones de credenciales ni valores del `.env`
+   local. Si encuentra algo, aborta sin crear artefactos.
+3. Copia el build a un staging temporal, excluye el estado local de
+   `.wrangler` y fija orden, mtime y propietario para no depender de metadatos
+   locales (el contenido depende del build; Astro puede incluir valores
+   aleatorios).
+4. Crea los archivos y verifica que ambos contengan `server/entry.mjs` y
+   ninguna ruta prohibida.
+5. Escribe `SHA256SUMS` y muestra tamaños y checksums.
+
+| Archivo                                | Contenido                                            |
+| :------------------------------------- | :--------------------------------------------------- |
+| `suite-vivirdeia-vX.Y.Z-worker.tar.gz` | Build SSR completo (`dist-worker/`) para Unix.       |
+| `suite-vivirdeia-vX.Y.Z-worker.zip`    | El mismo build en zip (Windows y descargas simples). |
+| `SHA256SUMS`                           | SHA-256 de los dos archivos anteriores.              |
+
+`artifacts/` está en `.gitignore` y se limpia en cada ejecución: el hook sube
+`artifacts/*`, así que no deben quedar builds de versiones anteriores. Los
+**Source code** (tar.gz/zip) que GitHub añade a cada Release son automáticos y
+no sustituyen a estos artefactos, que son el build desplegable.
+
+Comprobación local sin publicar nada:
+
+```bash
+bash scripts/release-assets.sh v0.3.0
+(cd artifacts && sha256sum -c SHA256SUMS)
+tar -tzf artifacts/suite-vivirdeia-v0.3.0-worker.tar.gz | head
+unzip -Z1 artifacts/suite-vivirdeia-v0.3.0-worker.zip | head
+```
+
 ## Verificación posterior
 
 ```bash

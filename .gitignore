@@ -3,6 +3,10 @@ dist/
 dist-worker/
 docs/
 
+# Artefactos de release: se generan con `bun run release:assets` y se suben al
+# GitHub Release; nunca se versionan.
+artifacts/
+
 .astro/
 .wrangler/
 .cline/

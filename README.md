@@ -19,6 +19,7 @@ despliegue, variables, base de datos, API, seguridad y Telegram paso a paso).
 .
 ├── src/          # Frontend Astro (islas, layouts, páginas)
 ├── workers/      # Backend Hono (auth, IA, DB, registry de herramientas)
+├── scripts/      # Utilidades de release (empaquetado de assets)
 └── shared/       # Contrato TypeScript compartido (sin runtime)
 ```
 
@@ -110,8 +111,43 @@ Ejecutar desde la raíz. Usa `DATABASE_URL` del `.env` de la raíz.
 | :------------------------------------------------------ | :------------------------------------------------- |
 | `bun run deploy`                                        | Build Worker + deploy a producción (`deploy:ssr`). |
 | `bun run deploy:ssr`                                    | Igual, sin pasar por el alias `deploy`.            |
+| `bun run release:assets -- vX.Y.Z`                      | Empaqueta `dist-worker` en `artifacts/` (release). |
 | `bunx wrangler tail suite-vivirdeia`                    | Logs en vivo del Worker desplegado.                |
 | `bunx wrangler deployments list --name suite-vivirdeia` | Historial de versiones.                            |
+
+### Release y artefactos
+
+El versionado lo gestiona la función de shell `onGit` (`onGit push -r` /
+`onGit release`), no este repositorio: calcula el SemVer, sincroniza
+`package.json`/`README.md`, escribe el `CHANGELOG.md`, crea y sube el tag y crea
+el GitHub Release. El hook global de `onGit` ejecuta después este repo para
+empaquetar el Worker y sube los assets con
+`gh release upload "$tag" artifacts/* --clobber`.
+
+```bash
+bun run release:assets -- v0.3.0
+# equivale a: bash scripts/release-assets.sh v0.3.0
+```
+
+El tag es el primer argumento; la versión del nombre de archivo sale de él
+(sin la `v`). El comando ejecuta `build:worker` y deja en `artifacts/` (ignorado
+por git):
+
+| Archivo                                | Contenido                                            |
+| :------------------------------------- | :--------------------------------------------------- |
+| `suite-vivirdeia-v0.3.0-worker.tar.gz` | Build SSR completo (`dist-worker/`) para Unix.       |
+| `suite-vivirdeia-v0.3.0-worker.zip`    | El mismo build en zip (Windows y descargas simples). |
+| `SHA256SUMS`                           | SHA-256 de los dos archivos anteriores.              |
+
+Antes de empaquetar verifica que no haya `.env`, `.dev.vars`, `node_modules`,
+`.git` ni valores del `.env` local dentro del build, y muestra tamaños y
+checksums. Los **Source code** (tar.gz/zip) que añade GitHub a cada Release son
+automáticos y no sustituyen a estos artefactos: contienen el código, no el
+build desplegable. Para verificar una descarga:
+
+```bash
+(cd artifacts && sha256sum -c SHA256SUMS)
+```
 
 ### Verificación tras desplegar
 
