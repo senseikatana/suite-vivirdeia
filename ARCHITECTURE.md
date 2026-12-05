@@ -1,106 +1,175 @@
 # Arquitectura — Mi Suite
 
-Suite de herramientas de IA con una idea central: **una máquina de estados
-(Wizard) + un curador de prompts**. Cada herramienta es un módulo autocontenido
-y un Registry centralizado la expone sin tocar rutas ni layouts.
+## Decisión
 
-## Despliegue
+Mi Suite es un **monolito modular por features** (Vertical Slice) con la **regla
+de dependencias de Clean Architecture** aplicada dentro de cada feature. No es
+Clean Architecture “de manual”: no hay capas globales ni un `entities/` para cada
+tabla. Cada capacidad de negocio vive en `src/Features/<Feature>/` y contiene lo
+que necesita:
 
-Una sola app **Astro SSR** desplegada en **Cloudflare Workers**
-(`https://suite.senseikatana.com`). No hay frontend estático ni Worker de
-backend separado: las páginas Astro y los endpoints Hono (`src/pages/api/`)
-corren en el mismo Worker.
+```text
+src/Features/<Feature>/
+├── Domain/        # Reglas, tipos y puertos. TypeScript puro.
+├── UseCases/      # Casos de uso. Orquestan Domain + puertos.
+├── Adapters/      # Drizzle, IA, Telegram, filesystem, env.
+├── UI/            # Islas Vue específicas de la feature.
+└── index.ts       # Composition root: une adaptadores y casos de uso.
+```
 
-- Local: adaptador Node (`astro.config.mjs`) → `http://localhost:4321`.
-- Producción: adaptador Cloudflare (`astro.config.cloudflare.mjs`) → Worker.
+Astro, Hono y Vue son **mecanismos de entrega**, no el centro de la aplicación.
+`src/pages` y `src/pages/api` se quedan como envoltorios finos que delegan en los
+casos de uso.
 
-## Estructura de carpetas
+## Estructura
 
 ```text
 suite-vivirdeia/
-├── shared/types.ts          # Contrato TypeScript PURO (sin runtime)
-│
-├── src/                     # App Astro SSR (páginas + APIs)
-│   ├── components/          #   componentes Astro/Vue (shadcn-vue)
-│   ├── islands/             #   islas Vue 3
-│   ├── layouts/             #   layouts privado / público
-│   ├── lib/
-│   │   ├── server/          #   lógica servidor (db, auth, IA, soporte)
-│   │   └── integrations/    #   webhooks (HMAC)
-│   ├── pages/               #   rutas + src/pages/api/** (Hono)
-│   ├── i18n/locales/        #   es / ca / en / fr
-│   ├── middleware.ts        #   sesión, i18n, cabeceras de seguridad
-│   └── styles/global.css    #   Tailwind v4 + tokens
-│
-├── workers/                 # MOTOR backend compartido (sin package propio)
-│   ├── src/
-│   │   ├── types.ts         #   tipos de runtime/entorno
-│   │   ├── db/              #   esquema Drizzle + cliente Neon
-│   │   ├── auth/            #   Better Auth
-│   │   └── lib/
-│   │       ├── ai/          #   cliente de IA modular + proveedores
-│   │       ├── tools/       #   registry + definiciones de herramientas
-│   │       ├── assistant/   #   prompts del asistente
-│   │       ├── context/     #   extracción de contexto de una URL
-│   │       ├── knowledge/   #   utilidades de RAG
-│   │       └── crypto.ts    #   HMAC-SHA256 + AES-256-GCM (WebCrypto)
-│   ├── test/                #   tests (bun test)
-│   ├── drizzle/             #   migraciones (ignoradas por git)
-│   ├── drizzle.config.ts
-│   └── better-auth.config.ts
-│
-├── astro.config.mjs             # SSR local (Node)
-├── astro.config.cloudflare.mjs  # SSR producción (Workers)
-└── wrangler.ssr.jsonc           # config del Worker desplegado
+├── src/
+│   ├── Features/
+│   │   ├── Support/          # Ayuda pública, bandeja y Telegram
+│   │   │   ├── Domain/       # Conversation, HandoffRules, SupportAgentPolicy, Ports
+│   │   │   ├── UseCases/     # OpenConversation, PostVisitorMessage, IngestTelegramMessage, ...
+│   │   │   ├── Adapters/     # Drizzle, AiSupportAssistant, Telegram (Updates/Channel/Agent/Dispatch)
+│   │   │   └── UI/           # SupportChat.vue, TeamInbox.vue
+│   │   ├── Assistant/        # Asistente interno “Ask AI”
+│   │   │   ├── Domain/       # Prompt, SiteContext, Types, Ports
+│   │   │   ├── UseCases/     # RunAssistant
+│   │   │   ├── Adapters/     # AiClient, KnowledgeAdapter, ProjectContext, SiteReader
+│   │   │   └── UI/           # (las islas viven en src/components por ahora)
+│   │   ├── Knowledge/        # Base de conocimiento + full-text
+│   │   │   ├── Domain/       # Knowledge, Text, Ports
+│   │   │   ├── UseCases/     # List/Get/Create/Update/Delete/Retrieve
+│   │   │   └── Adapters/     # DrizzleKnowledgeRepository
+│   │   ├── Tools/            # Registry + definiciones (Open/Closed)
+│   │   ├── Projects/         # CRUD de proyectos
+│   │   ├── Dashboard/        # Métricas del inicio
+│   │   ├── CRM/              # Clientes, contactos, campañas
+│   │   ├── Activity/         # Log de ejecuciones
+│   │   └── Webhooks/         # HMAC + almacén de webhooks
+│   ├── Platform/             # Infraestructura transversal
+│   │   ├── Env/              # Env (Node), EnvCloudflare, EnvShared
+│   │   ├── Database/         # getDb (Neon + Drizzle)
+│   │   └── Auth/             # Better Auth
+│   ├── Shared/               # Utilidades puras compartidas (UI + servidor)
+│   ├── pages/                # Rutas Astro + endpoints Hono (finos)
+│   ├── layouts/              # Layouts Astro
+│   ├── components/           # UI genérica (shadcn-vue, tablas, formularios)
+│   ├── i18n/                 # es/ca/en/fr
+│   └── styles/               # Tailwind v4 + tokens
+├── workers/                  # Motor/plataforma del Worker
+│   ├── src/db/               # Esquema Drizzle + cliente Neon
+│   ├── src/auth/             # Better Auth
+│   ├── src/lib/ai/           # Proveedores de IA
+│   ├── src/lib/prompt/       # Ensamblado de prompts
+│   ├── src/lib/crypto.ts     # HMAC-SHA256 + AES-256-GCM
+│   └── test/                 # Tests del motor y de las features
+├── scripts/                  # release-assets, security-scan, check-architecture
+├── wiki/                     # Documentación operativa
+└── ARCHITECTURE.md           # Este documento
 ```
 
-`workers/` **no** es un Worker independiente: es el motor backend que la app
-importa mediante el alias `@workers/*`. Comparte el `node_modules` y el `.env`
-de la raíz; no tiene `package.json`, `node_modules` ni lockfile propios.
+### Nombres de carpetas
 
-## Flujo de una herramienta
+- Las carpetas de arquitectura usan **PascalCase descriptivo**: `Features`,
+  `Support`, `Domain`, `UseCases`, `Adapters`, `UI`, `Platform`, `Shared`.
+- Se mantienen en minúsculas las carpetas impuestas por la herramienta:
+  `src/pages`, `src/layouts`, `src/i18n`, `src/styles` (Astro) y `workers/`
+  (motor con su propio `tsconfig`). No es una inconsistencia: es una frontera
+  de herramienta.
+
+## Regla de dependencias
+
+| Capa       | Puede importar                                               | No puede importar                                                    |
+| :--------- | :----------------------------------------------------------- | :------------------------------------------------------------------- |
+| `Domain`   | `Domain` de su feature, tipos puros de `Shared`/`i18n`       | Astro, Hono, Drizzle, Vue, `@/Platform`, `Adapters`, `UI`, `node:`   |
+| `UseCases` | `Domain` de su feature, puertos, API pública de otra feature | Astro, Hono, Drizzle, Vue, `@/Platform`, `Adapters`, `UI`, `node:`   |
+| `Adapters` | `Domain`, `@/Platform`, `@workers/*`, SDKs concretos         | `UI` (los adaptadores no pintan)                                     |
+| `UI`       | `UseCases`/tipos, `Shared`, `i18n`                           | Drizzle, `@workers/db`, `@/Platform`, `Adapters`, `UseCases` con SQL |
+| `index.ts` | Todo lo anterior (composition root)                          | —                                                                    |
+
+La regla se comprueba en local y en CI:
+
+```bash
+bun run architecture:check
+```
+
+El script `scripts/check-architecture.mjs` recorre `src/Features` y falla si
+`Domain`, `UseCases` o `UI` importan algo prohibido.
+
+## Features: cuándo usar puertos
+
+- **Support, Assistant, Knowledge y Tools** tienen fronteras reales (IA, canal,
+  persistencia, filesystem). Usan puertos + adaptadores y se prueban con dobles
+  en memoria.
+- **Projects, Dashboard, CRM y Activity** son CRUD simples. Usan un único módulo
+  de servicio dentro de su feature; si crecen (nuevos canales, reglas,
+  integraciones), se dividen en `Domain`/`UseCases`/`Adapters` sin cambiar la
+  API pública.
+- **Tools** ya era un registry Open/Closed: cada herramienta es un módulo en
+  `src/Features/Tools/definitions/` y se registra sin tocar rutas ni frontend.
+
+## Flujos principales
 
 ```text
-[Wizard .vue] --(respuestas)--> POST /api/tools/:slug  (cookie de sesión)
-                                     │
-                            verify session (middleware)
-                                     │
-                            registry.get(slug) → run(ctx, answers)
-                                     │
-                            prompt PROPIO → completeJson<T>(ai, ...)
-                                     │
-                            <-- ToolRunResult (JSON normalizado) --
+[SupportChat.vue] ──POST /api/public/conversations/:id/messages──►
+  Features/Support/index.ts
+    └─ PostVisitorMessage (UseCase)
+         ├─ ConversationRepository (puerto) ─► Drizzle/Neon
+         └─ SupportAssistant (puerto) ───────► IA + Knowledge
+
+[Telegram] ──POST /api/telegram──►
+  Features/Support/Adapters/Telegram/Dispatch (alias Cloudflare)
+    └─ TelegramAgent (DO por chat_id)
+         └─ IngestTelegramMessage (UseCase) ─► mismos puertos
+
+[AssistantChat.vue] ──POST /api/assistant──►
+  Features/Assistant/index.ts
+    └─ RunAssistant (UseCase)
+         ├─ AssistantAi (puerto) ───────────► Radium/OpenAI/...
+         ├─ AssistantKnowledge (puerto) ────► Features/Knowledge
+         ├─ AssistantProjectContext (puerto) ► AGENTS.md/README.md
+         └─ AssistantSiteReader (puerto) ───► fetch de una URL
 ```
 
-## Principios clave
+## Runtimes
 
-1. **Open/Closed en el Registry.** Añadir una herramienta = crear
-   `workers/src/lib/tools/definitions/<slug>.ts` (metadata + `run()`) y
-   registrarla en `definitions/index.ts`. El catálogo se sirve dinámicamente;
-   el frontend no cambia.
-2. **Prompts en el backend, nunca en el cliente.** `run()` y los prompts viven
-   en el motor backend; el frontend solo conoce metadata + preguntas.
-3. **JSON estricto.** `completeJson<T>()` fuerza salida JSON, extrae con
-   `extractJson()` (fallback tolerante) y reintenta con feedback correctivo.
-4. **Seguridad.** Sesión verificada en cada ruta protegida; `owner_id` siempre
-   sale de la sesión (nunca del body); webhooks con HMAC-SHA256 y secretos
-   cifrados con AES-256-GCM.
-5. **i18n real.** es/ca/en/fr con español sin prefijo; los JSON se comparten con
-   las islas para no duplicar bundle.
+- **Local:** Astro + adaptador Node (`astro.config.mjs`). `Platform/Env/Env.ts`
+  lee `process.env` vía Bun.
+- **Producción:** Astro + adaptador Cloudflare (`astro.config.cloudflare.mjs`).
+  Un alias de Vite sustituye:
+  - `@/Platform/Env/Env` → `EnvCloudflare.ts` (bindings de `cloudflare:workers`).
+  - `@/Features/Support/Adapters/Telegram/Dispatch` →
+    `DispatchCloudflare.ts` (`getAgentByName`).
+- Los secretos **nunca** se incrustan en el bundle: el build usa
+  `envDir: "./env-empty"`.
 
-## Seguridad y ética
+## Seguridad
 
-- Nombre genérico "Mi Suite". Sin marcas ni logos ajenos.
-- Prompts propios orientados a resultados técnicos (schemas, RLS, seguridad).
-- Autenticación obligatoria en rutas protegidas.
-- Propiedad por `owner_id → user.id`; RLS nativo de Postgres como hardening
-  opcional.
+- `owner_id` sale siempre de la sesión o de `resolveSupportOwner` (propiedad de
+  datos), nunca del body.
+- `/api/team/*` exige `isSupportAgent`: allowlist `SUPPORT_AGENT_EMAILS` o el
+  dueño de los datos. La sesión sola no basta.
+- Webhooks: HMAC-SHA256 para integraciones; `X-Telegram-Bot-Api-Secret-Token`
+  fail-closed para Telegram.
+- Markdown con `html: false`.
+- Secretos y rotación: [`SECURITY.md`](./SECURITY.md) y
+  [`wiki/11-seguridad.md`](./wiki/11-seguridad.md).
 
----
+## Añadir una feature
 
-## Setup
+1. Crea `src/Features/MiFeature/`.
+2. Empieza por `Domain` (tipos y reglas) y `UseCases` (puertos).
+3. Implementa `Adapters` para Drizzle/IA/canal.
+4. Añade `UI` solo si la feature tiene islas propias.
+5. Crea `index.ts` como composition root.
+6. Añade tests de casos de uso con dobles en memoria.
+7. Ejecuta `bun run check`, `bun test`, `bun run architecture:check` y
+   `bun run build:worker`.
 
-Todo se ejecuta **desde la raíz**.
+## Setup y despliegue
+
+Todo se ejecuta desde la raíz.
 
 ```sh
 bun install
@@ -109,17 +178,13 @@ bun run db:migrate      # aplica migraciones a Neon
 bun run dev             # http://localhost:4321
 ```
 
-## Despliegue
-
 ```sh
-# Secretos del Worker (se configuran una vez, fuera del bundle)
 bunx wrangler secret put DATABASE_URL        --name suite-vivirdeia
 bunx wrangler secret put BETTER_AUTH_SECRET  --name suite-vivirdeia
-bunx wrangler secret put SECRETS_KEY         --name suite-vivirdeia
+bunx wrangler secret put SECRETS_KEY          --name suite-vivirdeia
 bunx wrangler secret put RADIUM_API_KEY      --name suite-vivirdeia
 # …resto de variables (ver wiki/03-variables-de-entorno.md)
 
-# Build + deploy
 bun run deploy
 ```
 

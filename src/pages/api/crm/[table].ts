@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
-import { getEnv, type ServerEnv } from "@/lib/server/env";
+import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
 import {
   CrmError,
   createCrm,
@@ -9,7 +9,7 @@ import {
   isCrmTable,
   listCrm,
   updateCrm,
-} from "@/lib/server/crm";
+} from "@/Features/CRM/CrmService";
 
 const BodySchema = z.record(z.string(), z.unknown());
 

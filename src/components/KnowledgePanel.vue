@@ -9,8 +9,8 @@ import {
   Power,
   Trash2,
 } from "@lucide/vue";
-import { renderMarkdown } from "@/lib/markdown";
-import { translate } from "@/lib/translate";
+import { renderMarkdown } from "@/Shared/Markdown";
+import { translate } from "@/Shared/Translate";
 
 /**
  * Gestión de la base de conocimiento del asistente.

@@ -8,17 +8,17 @@ import {
   createTelegramAgentState,
   planTelegramRetry,
   previewText,
-} from "../../src/lib/server/telegram-agent-state";
+} from "../../src/Features/Support/Domain/TelegramAgentState";
 import {
   telegramAgentName,
   telegramUpdatePayload,
-} from "../../src/lib/server/telegram-agent-contract";
+} from "../../src/Features/Support/Adapters/Telegram/Contract";
 import {
   sendTelegramTextStrict,
   TelegramSendError,
-  type IncomingTelegramMessage,
-} from "../../src/lib/server/telegram";
-import type { ServerEnv } from "../../src/lib/server/env";
+} from "../../src/Features/Support/Adapters/Telegram/Channel";
+import type { IncomingTelegramMessage } from "../../src/Features/Support/Adapters/Telegram/Updates";
+import type { ServerEnv } from "../../src/Platform/Env/Env";
 
 const message: IncomingTelegramMessage = {
   chatId: "42",

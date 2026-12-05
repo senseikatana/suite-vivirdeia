@@ -86,7 +86,7 @@ saberlo.
 
 ### Añadir una herramienta
 
-1. Crea `workers/src/lib/tools/definitions/<slug>.ts` con metadata y `run()`.
+1. Crea `src/Features/Tools/definitions/<slug>.ts` con metadata y `run()`.
 2. Regístrala en `definitions/index.ts`.
 3. Añade sus textos en `src/i18n/locales/*.json` bajo `tools.<slug>`.
 4. Verifica el catálogo: `GET /api/tools` y `/tools/catalog`.

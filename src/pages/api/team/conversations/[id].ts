@@ -1,21 +1,30 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
-import { getEnv, type ServerEnv } from "@/lib/server/env";
+import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
 import {
-  addMessage,
-  getConversation,
+  applyTeamActionFor,
+  getTeamConversationFor,
   isSupportAgent,
-  listMessages,
-  resolveSupportOwner,
-  setConversationStatus,
-} from "@/lib/server/conversations";
-import { sendTelegramText } from "@/lib/server/telegram";
+  resolveSupportOwnerId,
+} from "@/Features/Support";
 
 const BodySchema = z.object({
   action: z.enum(["take", "close", "reopen", "reply"]),
   content: z.string().max(4_000).optional(),
 });
+
+function serialize<T extends { messages: { createdAt: Date }[] }>(
+  conversation: T,
+) {
+  return {
+    ...conversation,
+    messages: conversation.messages.map((message) => ({
+      ...message,
+      createdAt: message.createdAt.toISOString(),
+    })),
+  };
+}
 
 function createApp(locals: App.Locals) {
   const app = new Hono<{ Bindings: ServerEnv }>();
@@ -26,24 +35,15 @@ function createApp(locals: App.Locals) {
       return c.json({ error: "Forbidden" }, 403);
     }
 
-    const record = await getConversation(c.env, c.req.param("id"));
-    if (!record) return c.json({ error: "No encontrada" }, 404);
+    const ownerId = await resolveSupportOwnerId(c.env);
+    if (!ownerId) return c.json({ error: "No encontrada" }, 404);
 
-    const ownerId = await resolveSupportOwner(c.env);
-    if (!ownerId || record.ownerId !== ownerId) {
-      return c.json({ error: "No encontrada" }, 404);
-    }
-
-    const messages = await listMessages(c.env, record.id, 300);
-    return c.json({
-      conversation: {
-        ...record,
-        messages: messages.map((message) => ({
-          ...message,
-          createdAt: message.createdAt.toISOString(),
-        })),
-      },
+    const conversation = await getTeamConversationFor(c.env, {
+      ownerId,
+      id: c.req.param("id"),
     });
+    if (!conversation) return c.json({ error: "No encontrada" }, 404);
+    return c.json({ conversation: serialize(conversation) });
   });
 
   app.post("/api/team/conversations/:id", async (c) => {
@@ -52,13 +52,8 @@ function createApp(locals: App.Locals) {
       return c.json({ error: "Forbidden" }, 403);
     }
 
-    const record = await getConversation(c.env, c.req.param("id"));
-    if (!record) return c.json({ error: "No encontrada" }, 404);
-
-    const ownerId = await resolveSupportOwner(c.env);
-    if (!ownerId || record.ownerId !== ownerId) {
-      return c.json({ error: "No encontrada" }, 404);
-    }
+    const ownerId = await resolveSupportOwnerId(c.env);
+    if (!ownerId) return c.json({ error: "No encontrada" }, 404);
 
     let raw: unknown;
     try {
@@ -71,39 +66,25 @@ function createApp(locals: App.Locals) {
       return c.json({ error: "Datos inválidos" }, 400);
     }
 
-    const { action, content } = parsed.data;
+    const result = await applyTeamActionFor(c.env, {
+      ownerId,
+      id: c.req.param("id"),
+      action: parsed.data.action,
+      content: parsed.data.content,
+    });
 
-    if (action === "take") {
-      await setConversationStatus(c.env, record.id, "human");
-    } else if (action === "close") {
-      await setConversationStatus(c.env, record.id, "closed");
-    } else if (action === "reopen") {
-      await setConversationStatus(c.env, record.id, "bot");
-    } else {
-      const text = content?.trim();
-      if (!text) return c.json({ error: "Respuesta vacía" }, 400);
-      if (record.status === "closed") {
-        return c.json({ error: "La conversación está cerrada." }, 409);
+    if (!result.ok) {
+      if (result.error === "not_found") {
+        return c.json({ error: "No encontrada" }, 404);
       }
-      await addMessage(c.env, record.id, "human", text);
-      if (record.status === "bot" || record.status === "waiting") {
-        await setConversationStatus(c.env, record.id, "human");
+      if (result.error === "empty") {
+        return c.json({ error: "Respuesta vacía" }, 400);
       }
-      if (record.channel === "telegram") {
-        await sendTelegramText(c.env, record.externalId, text);
-      }
+      return c.json({ error: "La conversación está cerrada." }, 409);
     }
 
-    const updated = (await getConversation(c.env, record.id)) ?? record;
-    const messages = await listMessages(c.env, record.id, 300);
     return c.json({
-      conversation: {
-        ...updated,
-        messages: messages.map((message) => ({
-          ...message,
-          createdAt: message.createdAt.toISOString(),
-        })),
-      },
+      conversation: serialize(result.conversation),
       telegramConfigured: Boolean(c.env.TELEGRAM_BOT_TOKEN),
     });
   });

@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
-import { getAuth } from "@/lib/server/auth";
-import { getEnv } from "@/lib/server/env";
+import { getAuth } from "@/Platform/Auth/Auth";
+import { getEnv } from "@/Platform/Env/Env";
 
 /**
  * Delegación completa de Better Auth (`/api/auth/*`) al handler oficial.

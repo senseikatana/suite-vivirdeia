@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from "vue";
-import { translate } from "@/lib/translate";
+import { translate } from "@/Shared/Translate";
 
 /**
  * Asistente de IA del dashboard.

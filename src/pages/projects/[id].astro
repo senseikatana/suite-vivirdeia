@@ -1,9 +1,9 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import CopyButton from "@/components/CopyButton.vue";
-import { getProject } from "@/lib/server/projects";
-import { getEnv } from "@/lib/server/env";
-import { renderMarkdown } from "@/lib/server/markdown";
+import { getProject } from "@/Features/Projects/ProjectsService";
+import { getEnv } from "@/Platform/Env/Env";
+import { renderMarkdown } from "@/Shared/Markdown";
 import {
   createTranslator,
   defaultLocale,

@@ -1,23 +1,21 @@
 import { Hono } from "hono";
 import type { APIRoute } from "astro";
-import { getEnv, type ServerEnv } from "@/lib/server/env";
-import { resolveSupportOwner } from "@/lib/server/conversations";
+import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
 import {
-  TELEGRAM_HANDOFF_NOTICE,
   handleTelegramMessage,
-} from "@/lib/server/support";
-import {
   MAX_TELEGRAM_BODY_BYTES,
   MAX_TELEGRAM_UPDATES,
   parseTelegramUpdates,
+  resolveSupportOwnerId,
   sendTelegramText,
+  TELEGRAM_HANDOFF_NOTICE,
+  telegramUpdatePayload,
   verifyTelegramSecret,
-} from "@/lib/server/telegram";
+} from "@/Features/Support";
 import {
   dispatchTelegramUpdate,
   hasTelegramAgent,
-} from "@/lib/server/telegram-dispatch";
-import { telegramUpdatePayload } from "@/lib/server/telegram-agent-contract";
+} from "@/Features/Support/Adapters/Telegram/Dispatch";
 
 const LOCALE = "es";
 const BRAND = "el equipo";
@@ -72,7 +70,7 @@ function createApp() {
     }
     if (messages.length === 0) return c.text("ok", 200);
 
-    const ownerId = await resolveSupportOwner(c.env);
+    const ownerId = await resolveSupportOwnerId(c.env);
     if (!ownerId) return c.text("ok", 200);
 
     // Camino de producción: encola en el Agent por chat y responde 200 en

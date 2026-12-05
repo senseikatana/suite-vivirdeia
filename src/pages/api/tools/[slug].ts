@@ -4,11 +4,11 @@ import type { APIRoute } from "astro";
 import { createAIClient } from "@workers/lib/ai";
 import { buildToolMarkdown } from "@workers/lib/ai/markdown";
 import type { ToolAnswers } from "@shared/types";
-import { getEnv, type ServerEnv } from "@/lib/server/env";
-import { getTool } from "@/lib/server/tools";
-import { logToolRun } from "@/lib/server/activity";
-import { saveProject } from "@/lib/server/projects";
-import { getProjectContext } from "@/lib/server/project-context";
+import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
+import { getTool } from "@/Features/Tools";
+import { logToolRun } from "@/Features/Activity/ActivityService";
+import { saveProject } from "@/Features/Projects/ProjectsService";
+import { getProjectContext } from "@/Features/Assistant";
 
 const AnswerValue = z.union([
   z.string(),

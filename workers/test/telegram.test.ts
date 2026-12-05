@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
+import { telegramLink } from "../../src/Features/Support/Adapters/Telegram/Channel";
 import {
   parseTelegramUpdates,
-  telegramLink,
   verifyTelegramSecret,
-} from "../../src/lib/server/telegram";
-import type { ServerEnv } from "../../src/lib/server/env";
+} from "../../src/Features/Support/Adapters/Telegram/Updates";
+import type { ServerEnv } from "../../src/Platform/Env/Env";
 
 /**
  * Nota: los topes del webhook (cuerpo ~1 MB y 100 updates por petición) viven

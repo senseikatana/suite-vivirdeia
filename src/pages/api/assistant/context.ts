@@ -1,9 +1,9 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
-import { getEnv, type ServerEnv } from "@/lib/server/env";
-import { getProjectContext } from "@/lib/server/project-context";
-import { fetchSiteContext } from "@workers/lib/context/site";
+import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
+import { getProjectContext } from "@/Features/Assistant";
+import { fetchSiteContext } from "@/Features/Assistant";
 
 const BodySchema = z.object({ url: z.string().min(1).max(2_048) });
 

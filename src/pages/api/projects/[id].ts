@@ -1,8 +1,11 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
-import { getEnv, type ServerEnv } from "@/lib/server/env";
-import { deleteProject, renameProject } from "@/lib/server/projects";
+import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
+import {
+  deleteProject,
+  renameProject,
+} from "@/Features/Projects/ProjectsService";
 
 const PatchSchema = z.object({ title: z.string().min(1).max(120) });
 

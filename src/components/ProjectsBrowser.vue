@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { translate } from "@/lib/translate";
+import { translate } from "@/Shared/Translate";
 
 /** Vista de proyecto (duplicada a propósito: no importa código de servidor). */
 interface ProjectItem {

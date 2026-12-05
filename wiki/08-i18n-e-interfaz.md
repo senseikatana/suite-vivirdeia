@@ -71,7 +71,7 @@ Las islas reciben el diccionario del idioma activo y el prefijo base:
 ```
 
 ```ts
-import { translate } from "@/lib/translate";
+import { translate } from "@/Shared/Translate";
 const t = (key: string) => translate(props.messages, key);
 ```
 

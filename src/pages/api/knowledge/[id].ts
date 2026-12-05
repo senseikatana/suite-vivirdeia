@@ -1,12 +1,12 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
-import { getEnv, type ServerEnv } from "@/lib/server/env";
+import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
 import {
-  deleteKnowledgeDoc,
-  getKnowledgeDoc,
-  updateKnowledgeDoc,
-} from "@/lib/server/knowledge";
+  deleteKnowledge,
+  getKnowledge,
+  updateKnowledge,
+} from "@/Features/Knowledge";
 
 const PatchSchema = z
   .object({
@@ -28,7 +28,7 @@ function createApp(locals: App.Locals) {
     const userId = locals.user?.id;
     if (!userId) return c.json({ error: "Unauthorized" }, 401);
 
-    const document = await getKnowledgeDoc(c.env, userId, c.req.param("id"));
+    const document = await getKnowledge(c.env, userId, c.req.param("id"));
     if (!document) return c.json({ error: "Documento no encontrado" }, 404);
     return c.json({ document });
   });
@@ -52,7 +52,7 @@ function createApp(locals: App.Locals) {
       );
     }
 
-    const document = await updateKnowledgeDoc(
+    const document = await updateKnowledge(
       c.env,
       userId,
       c.req.param("id"),
@@ -66,7 +66,7 @@ function createApp(locals: App.Locals) {
     const userId = locals.user?.id;
     if (!userId) return c.json({ error: "Unauthorized" }, 401);
 
-    const ok = await deleteKnowledgeDoc(c.env, userId, c.req.param("id"));
+    const ok = await deleteKnowledge(c.env, userId, c.req.param("id"));
     if (!ok) return c.json({ error: "Documento no encontrado" }, 404);
     return c.json({ ok: true });
   });

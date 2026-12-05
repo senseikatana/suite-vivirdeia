@@ -1,9 +1,8 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
-import { getEnv, type ServerEnv } from "@/lib/server/env";
-import { getConversation, setVisitorContact } from "@/lib/server/conversations";
-import { escalate, readConversation } from "@/lib/server/support";
+import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
+import { requestPublicHandoff } from "@/Features/Support";
 
 const BodySchema = z.object({
   reason: z.string().max(500).optional(),
@@ -16,8 +15,6 @@ function createApp() {
 
   app.post("/api/public/conversations/:id/handoff", async (c) => {
     const id = c.req.param("id");
-    const record = await getConversation(c.env, id);
-    if (!record) return c.json({ error: "No encontrada" }, 404);
 
     let body: unknown = {};
     try {
@@ -28,15 +25,13 @@ function createApp() {
     const parsed = BodySchema.safeParse(body);
     const data = parsed.success ? parsed.data : {};
 
-    if (data.name !== undefined || data.email !== undefined) {
-      await setVisitorContact(c.env, id, {
-        name: data.name,
-        email: data.email,
-      });
-    }
-
-    await escalate(c.env, record, data.reason ?? "visitor_request");
-    const conversation = await readConversation(c.env, id);
+    const conversation = await requestPublicHandoff(c.env, {
+      id,
+      reason: data.reason,
+      name: data.name,
+      email: data.email,
+    });
+    if (!conversation) return c.json({ error: "No encontrada" }, 404);
     return c.json({ conversation });
   });
 

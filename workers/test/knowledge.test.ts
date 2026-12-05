@@ -5,7 +5,7 @@ import {
   normalizeKnowledgeText,
   selectKnowledgeExcerpt,
   splitKnowledgeChunks,
-} from "../src/lib/knowledge/text";
+} from "../../src/Features/Knowledge/Domain/Text";
 
 describe("knowledgeTerms", () => {
   test("extrae términos significativos en minúsculas y sin duplicados", () => {

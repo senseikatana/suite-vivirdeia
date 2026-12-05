@@ -21,9 +21,10 @@ Usa siempre el servidor en segundo plano (`--background`) y gestiónalo con
 ### Calidad (obligatorio antes de commit)
 
 ```bash
-bun run check     # astro check: 0 errores esperados
-bun test          # 87 tests
-bun run lint      # 0 errores; 2 avisos v-html son esperados
+bun run check              # astro check: 0 errores esperados
+bun test                   # 94 tests
+bun run lint               # 0 errores; 2 avisos v-html son esperados
+bun run architecture:check # Domain/UseCases/UI sin frameworks ni adaptadores
 ```
 
 ### Build y despliegue
@@ -79,6 +80,15 @@ defecto (el SQL se aplica a Neon). Si una tarea exige versionarlas, quita
 
 ## Convenciones del proyecto
 
+- **Arquitectura:** monolito modular por features en
+  `src/Features/<Feature>/{Domain,UseCases,Adapters,UI}` con composition root en
+  `index.ts`. `Domain` y `UseCases` no importan Astro, Hono, Drizzle, Vue,
+  `@/Platform` ni adaptadores; los adaptadores implementan los puertos. `Tools`,
+  `Projects`, `Dashboard`, `CRM`, `Activity` y `Webhooks` viven también en
+  `src/Features`; `src/Platform` (Env/Database/Auth) y `src/Shared` son
+  transversales. Se valida con `bun run architecture:check`. Referencia:
+  [`ARCHITECTURE.md`](./ARCHITECTURE.md) y
+  [`wiki/13-arquitectura-por-features.md`](./wiki/13-arquitectura-por-features.md).
 - **i18n:** es/ca/en/fr. Español sin prefijo; el resto con `/ca`, `/en`, `/fr`.
   El middleware reescribe a la ruta interna y resuelve el idioma desde
   `context.originPathname` (la reescritura vuelve a ejecutar el middleware).
@@ -96,7 +106,7 @@ defecto (el SQL se aplica a Neon). Si una tarea exige versionarlas, quita
   (`private` = asistente interno, `public` = ayuda web/Telegram).
 - **Ayuda pública:** estados `bot → waiting → human → closed`. Se deriva cuando
   el visitante pide persona o el asistente responde con incertidumbre
-  (`wantsHuman` / `looksUncertain` en `src/lib/server/support-assistant.ts`).
+  (`wantsHuman` / `looksUncertain` en `src/Features/Support/Adapters/Assistant/AiSupportAssistant.ts`).
 - **Estilo:** componentes shadcn-vue/Tailwind v4, iconos `@lucide/*`. En
   `@lucide/astro` 1.88 no existen `Trash2`/`Loader2`: usar `Trash`/`LoaderCircle`.
 - **Git:** husky + lint-staged ejecutan ESLint/Prettier al commitear. No saltes

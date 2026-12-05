@@ -1,12 +1,9 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
-import {
-  fetchSiteContext,
-  siteContextToPrompt,
-} from "@workers/lib/context/site";
-import { getEnv, type ServerEnv } from "@/lib/server/env";
-import { createKnowledgeDoc, listKnowledgeDocs } from "@/lib/server/knowledge";
+import { fetchSiteContext, siteContextToPrompt } from "@/Features/Assistant";
+import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
+import { createKnowledge, listKnowledge } from "@/Features/Knowledge";
 
 const BodySchema = z.object({
   title: z.string().max(160).optional(),
@@ -24,7 +21,7 @@ function createApp(locals: App.Locals) {
     const userId = locals.user?.id;
     if (!userId) return c.json({ error: "Unauthorized" }, 401);
 
-    return c.json({ documents: await listKnowledgeDocs(c.env, userId) });
+    return c.json({ documents: await listKnowledge(c.env, userId) });
   });
 
   app.post("/api/knowledge", async (c) => {
@@ -68,7 +65,7 @@ function createApp(locals: App.Locals) {
       );
     }
 
-    const document = await createKnowledgeDoc(c.env, userId, {
+    const document = await createKnowledge(c.env, userId, {
       title: title || sourceUrl || content.slice(0, 80),
       content: content.slice(0, 200_000),
       sourceUrl: sourceUrl || null,

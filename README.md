@@ -17,11 +17,20 @@ despliegue, variables, base de datos, API, seguridad y Telegram paso a paso).
 
 ```text
 .
-├── src/          # Frontend Astro (islas, layouts, páginas)
-├── workers/      # Backend Hono (auth, IA, DB, registry de herramientas)
-├── scripts/      # Utilidades de release (empaquetado de assets)
+├── src/
+│   ├── Features/ # Monolito modular: Support, Assistant, Knowledge, Tools…
+│   ├── Platform/ # Env, Database y Auth (infraestructura transversal)
+│   ├── Shared/   # Utilidades puras compartidas (UI + servidor)
+│   ├── pages/    # Rutas Astro + endpoints Hono (envoltorios finos)
+│   └── components/ # UI genérica (shadcn-vue, tablas, formularios)
+├── workers/      # Motor del Worker (esquema DB, auth, IA, prompts, crypto)
+├── scripts/      # Release, seguridad y guardia de arquitectura
 └── shared/       # Contrato TypeScript compartido (sin runtime)
 ```
+
+La arquitectura y la regla de dependencias están en
+[`ARCHITECTURE.md`](./ARCHITECTURE.md) y
+[`wiki/13-arquitectura-por-features.md`](./wiki/13-arquitectura-por-features.md).
 
 ## Asistente y proyectos
 
@@ -131,13 +140,14 @@ bun audit --production      # CVEs de dependencias de producción
 
 Ejecutar desde la raíz. Usa `DATABASE_URL` del `.env` de la raíz.
 
-| Comando                    | Acción                                                 |
-| :------------------------- | :----------------------------------------------------- |
-| `bun run db:generate`      | Genera una migración desde `workers/src/db/schema.ts`. |
-| `bun run db:migrate`       | Aplica migraciones pendientes a Neon.                  |
-| `bun run db:push`          | Sincroniza el esquema sin migración (solo prototipos). |
-| `bun run auth:generate`    | Regenera el esquema de Better Auth.                    |
-| `bun run typecheck:worker` | `tsc --noEmit` del motor backend (`workers/`).         |
+| Comando                      | Acción                                                 |
+| :--------------------------- | :----------------------------------------------------- |
+| `bun run db:generate`        | Genera una migración desde `workers/src/db/schema.ts`. |
+| `bun run db:migrate`         | Aplica migraciones pendientes a Neon.                  |
+| `bun run db:push`            | Sincroniza el esquema sin migración (solo prototipos). |
+| `bun run auth:generate`      | Regenera el esquema de Better Auth.                    |
+| `bun run typecheck:worker`   | `tsc --noEmit` del motor backend (`workers/`).         |
+| `bun run architecture:check` | Valida que Domain/UseCases/UI no importen frameworks.  |
 
 > La carpeta `workers/drizzle/` está ignorada por git. Si quieres versionar las
 > migraciones, elimina `workers/drizzle/` de `.gitignore`.

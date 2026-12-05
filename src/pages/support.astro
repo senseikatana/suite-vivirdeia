@@ -1,8 +1,8 @@
 ---
 import PublicLayout from "@/layouts/PublicLayout.astro";
-import SupportChat from "@/components/SupportChat.vue";
-import { getEnv } from "@/lib/server/env";
-import { telegramLink } from "@/lib/server/telegram";
+import SupportChat from "@/Features/Support/UI/SupportChat.vue";
+import { getEnv } from "@/Platform/Env/Env";
+import { telegramLink } from "@/Features/Support";
 import { createTranslator, defaultLocale, getMessages } from "@/i18n";
 
 const locale = Astro.locals.locale ?? defaultLocale;

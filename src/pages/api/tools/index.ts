@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { listToolDefinitions } from "@/lib/server/tools";
+import { listToolDefinitions } from "@/Features/Tools";
 
 /**
  * Catálogo público para el cliente (`src/lib/catalog.ts`).

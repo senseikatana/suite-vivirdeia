@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
-import { getEnv, type ServerEnv } from "@/lib/server/env";
-import { createProject } from "@/lib/server/projects";
+import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
+import { createProject } from "@/Features/Projects/ProjectsService";
 
 const MessageSchema = z.object({
   role: z.enum(["user", "assistant"]),

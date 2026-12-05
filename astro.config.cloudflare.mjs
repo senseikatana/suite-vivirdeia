@@ -39,19 +39,19 @@ export default defineConfig({
       // eliminó `locals.runtime.env`). En Node se mantiene `env.ts`.
       alias: [
         {
-          find: /^@\/lib\/server\/env$/,
+          find: /^@\/Platform\/Env\/Env$/,
           replacement: fileURLToPath(
-            new URL("./src/lib/server/env.cloudflare.ts", import.meta.url),
+            new URL("./src/Platform/Env/EnvCloudflare.ts", import.meta.url),
           ),
         },
         {
           // En Workers el webhook despacha al Durable Object; en Node
           // (`astro.config.mjs`) se usa el módulo por defecto, que procesa en
           // línea. El contrato es el mismo.
-          find: /^@\/lib\/server\/telegram-dispatch$/,
+          find: /^@\/Features\/Support\/Adapters\/Telegram\/Dispatch$/,
           replacement: fileURLToPath(
             new URL(
-              "./src/lib/server/telegram-dispatch.cloudflare.ts",
+              "./src/Features/Support/Adapters/Telegram/DispatchCloudflare.ts",
               import.meta.url,
             ),
           ),

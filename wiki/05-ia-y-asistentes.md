@@ -47,7 +47,7 @@ Contexto que se inyecta, en este orden:
    sistema de ficheros.
 2. **URL**: si el usuario pega una URL o la pasa en `url`, se descarga y se
    extraen título, encabezados, navegación, acciones y texto
-   (`workers/src/lib/context/site.ts`). Solo `http(s)`.
+   (`src/Features/Assistant/Adapters/SiteReader.ts`). Solo `http(s)`.
 3. **Base de conocimiento**: recuperación full-text sobre los documentos del
    usuario (`retrieveKnowledge`), por defecto también `private`.
 4. **Página actual**: ruta y título para orientar la respuesta.
@@ -61,7 +61,7 @@ Las ejecuciones se registran en `activity_log` y, si se guardan, en `project`.
 
 Endpoint: `POST /api/public/conversations/:id/messages` (sin sesión).
 
-Reglas del prompt (`src/lib/server/support-assistant.ts`):
+Reglas del prompt (`src/Features/Support/Adapters/Assistant/AiSupportAssistant.ts`):
 
 - Responde en el idioma de la conversación.
 - Solo usa la base de conocimiento **pública** y el historial.
@@ -126,4 +126,4 @@ Si cualquiera se cumple, la conversación pasa a `waiting` y se añade un mensaj
 | Documentos recuperados                             | 4     |
 | Mensajes de usuario por hora y conversación        | 30    |
 
-Ajusta estos valores en `support.ts`, `support-assistant.ts` y `assistant.ts`.
+Ajusta estos valores en `PostVisitorMessage.ts`, `AiSupportAssistant.ts` y `RunAssistant.ts`.

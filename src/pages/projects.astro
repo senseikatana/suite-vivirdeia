@@ -1,9 +1,9 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import ProjectsBrowser from "@/components/ProjectsBrowser.vue";
-import { listProjects } from "@/lib/server/projects";
-import { listToolDefinitions } from "@/lib/server/tools";
-import { getEnv } from "@/lib/server/env";
+import { listProjects } from "@/Features/Projects/ProjectsService";
+import { listToolDefinitions } from "@/Features/Tools";
+import { getEnv } from "@/Platform/Env/Env";
 import { translateTools } from "@/i18n/tools";
 import {
   createTranslator,

@@ -1,12 +1,12 @@
 import { Hono } from "hono";
 import type { APIRoute } from "astro";
-import { getEnv, type ServerEnv } from "@/lib/server/env";
+import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
 import {
   isSupportAgent,
-  listConversations,
-  resolveSupportOwner,
+  listTeamConversationsFor,
+  resolveSupportOwnerId,
   type ConversationStatus,
-} from "@/lib/server/conversations";
+} from "@/Features/Support";
 
 function parseStatus(value: string | undefined): ConversationStatus | "all" {
   return value === "waiting" ||
@@ -31,10 +31,10 @@ function createApp(locals: App.Locals) {
 
     // `resolveSupportOwner` sigue siendo la fuente de propiedad de los datos
     // (qué `owner_id` se lista), no la identidad del usuario de la sesión.
-    const ownerId = await resolveSupportOwner(c.env);
+    const ownerId = await resolveSupportOwnerId(c.env);
     if (!ownerId) return c.json({ conversations: [] });
 
-    const conversations = await listConversations(
+    const conversations = await listTeamConversationsFor(
       c.env,
       ownerId,
       parseStatus(c.req.query("status")),

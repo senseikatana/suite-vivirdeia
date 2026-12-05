@@ -1,9 +1,9 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
-import { getEnv, type ServerEnv } from "@/lib/server/env";
+import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
 import { isLocale, type Locale } from "@/i18n";
-import { handleVisitorMessage, RateLimitError } from "@/lib/server/support";
+import { handleVisitorMessage, RateLimitError } from "@/Features/Support";
 
 const BodySchema = z.object({
   content: z.string().min(1).max(4_000),

@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   isSupportAgentEmail,
   parseSupportAgentEmails,
-} from "../../src/lib/server/conversations";
+} from "../../src/Features/Support/Domain/SupportAgentPolicy";
 
 /**
  * Autorización de `/api/team` (F1).

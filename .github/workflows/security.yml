@@ -102,5 +102,8 @@ jobs:
       - name: Instalar (lockfile congelado)
         run: bun install --frozen-lockfile
 
+      - name: Architecture boundaries
+        run: bun run architecture:check
+
       - name: security:scan
         run: bun run security:scan

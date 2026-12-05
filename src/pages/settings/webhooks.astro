@@ -1,8 +1,8 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import WebhooksPanel from "@/components/WebhooksPanel.vue";
-import { listWebhooks } from "@/lib/integrations/store";
-import { getEnv } from "@/lib/server/env";
+import { listWebhooks } from "@/Features/Webhooks/Adapters/WebhookStore";
+import { getEnv } from "@/Platform/Env/Env";
 import {
   createTranslator,
   defaultLocale,

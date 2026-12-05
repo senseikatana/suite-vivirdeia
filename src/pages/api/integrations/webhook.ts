@@ -1,14 +1,14 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
-import { getEnv, type ServerEnv } from "@/lib/server/env";
+import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
 import {
   WebhookError,
   createWebhook,
   deleteWebhook,
   listWebhooks,
   setWebhookActive,
-} from "@/lib/integrations/store";
+} from "@/Features/Webhooks/Adapters/WebhookStore";
 
 const BodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), url: z.string().min(1).max(2048) }),

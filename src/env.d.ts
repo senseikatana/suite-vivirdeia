@@ -11,7 +11,7 @@ declare namespace Cloudflare {
   interface Env {
     /** Namespace del Durable Object que atiende Telegram (una instancia/chat). */
     TELEGRAM_AGENT?: DurableObjectNamespace<
-      import("./lib/server/telegram-agent").TelegramAgent
+      import("./Features/Support/Adapters/Telegram/Agent").TelegramAgent
     >;
   }
 }

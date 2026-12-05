@@ -1,9 +1,8 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import TeamInbox from "@/components/TeamInbox.vue";
-import { isTelegramConfigured } from "@/lib/server/telegram";
-import { isSupportAgent } from "@/lib/server/conversations";
-import { getEnv } from "@/lib/server/env";
+import TeamInbox from "@/Features/Support/UI/TeamInbox.vue";
+import { isSupportAgent, isTelegramConfigured } from "@/Features/Support";
+import { getEnv } from "@/Platform/Env/Env";
 import {
   createTranslator,
   defaultLocale,

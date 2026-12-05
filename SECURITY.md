@@ -38,12 +38,12 @@ reportar vulnerabilidades. La documentación operativa de sesión, aislamiento p
 
 ### Corrección del informe externo
 
-| Afirmación del informe                      | Estado real (**confirmado**)                                                                                                                                                                                         |
-| :------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "Secretos en el repositorio"                | **Falso positivo.** El escáner recorrió el árbol de trabajo e incluyó el `.env` local ignorado. Ni el índice ni el historial contienen esos valores.                                                                 |
-| Dominio incorrecto (`suite.senseikana.com`) | El dominio real es `suite.senseikatana.com`.                                                                                                                                                                         |
-| "Sin verificación de webhooks"              | **Incorrecto.** Los webhooks salientes se firman con HMAC-SHA256 y se verifican en tiempo constante (`workers/src/lib/crypto.ts`). Telegram valida `X-Telegram-Bot-Api-Secret-Token` (`src/lib/server/telegram.ts`). |
-| "API pública con tokens de larga duración"  | **No existe tal API.** Las conversaciones públicas usan un UUID aleatorio (`crypto.randomUUID()`) como capacidad; las sesiones las gestiona Better Auth. No hay tokens de API propios.                               |
+| Afirmación del informe                      | Estado real (**confirmado**)                                                                                                                                                                                                                |
+| :------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| "Secretos en el repositorio"                | **Falso positivo.** El escáner recorrió el árbol de trabajo e incluyó el `.env` local ignorado. Ni el índice ni el historial contienen esos valores.                                                                                        |
+| Dominio incorrecto (`suite.senseikana.com`) | El dominio real es `suite.senseikatana.com`.                                                                                                                                                                                                |
+| "Sin verificación de webhooks"              | **Incorrecto.** Los webhooks salientes se firman con HMAC-SHA256 y se verifican en tiempo constante (`workers/src/lib/crypto.ts`). Telegram valida `X-Telegram-Bot-Api-Secret-Token` (`src/Features/Support/Adapters/Telegram/Updates.ts`). |
+| "API pública con tokens de larga duración"  | **No existe tal API.** Las conversaciones públicas usan un UUID aleatorio (`crypto.randomUUID()`) como capacidad; las sesiones las gestiona Better Auth. No hay tokens de API propios.                                                      |
 
 Los dos falsos positivos internos conocidos están excluidos por ruta en
 [`.gitguardian.yaml`](./.gitguardian.yaml) con su justificación:

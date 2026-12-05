@@ -26,6 +26,7 @@ Telegram.
 | [10 · API HTTP](./10-api-http.md)                                       | Endpoints, autenticación, cuerpos y errores.                   |
 | [11 · Seguridad](./11-seguridad.md)                                     | Sesión, `owner_id`, cifrado, cabeceras y secretos.             |
 | [12 · Operación y troubleshooting](./12-operacion-y-troubleshooting.md) | Runbooks, logs, diagnóstico y errores comunes.                 |
+| [13 · Arquitectura por features](./13-arquitectura-por-features.md)     | Decisiones, reglas de dependencias y cómo añadir una feature.  |
 
 ## Estado verificado
 

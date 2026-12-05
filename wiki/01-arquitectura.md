@@ -12,10 +12,10 @@ Mi Suite es una aplicación **SSR** con dos runtimes:
 El mismo código de negocio corre en ambos. La diferencia de entorno se resuelve
 con un alias de Vite:
 
-| Módulo                           | Node                                      | Cloudflare                                           |
-| :------------------------------- | :---------------------------------------- | :--------------------------------------------------- |
-| `@/lib/server/env`               | `env.ts` → `process.env`                  | `env.cloudflare.ts` → `cloudflare:workers`           |
-| `@/lib/server/telegram-dispatch` | `telegram-dispatch.ts` → procesa en línea | `telegram-dispatch.cloudflare.ts` → `getAgentByName` |
+| Módulo                                          | Node                             | Cloudflare                                 |
+| :---------------------------------------------- | :------------------------------- | :----------------------------------------- |
+| `@/Platform/Env/Env`                            | `Env.ts` → `process.env`         | `EnvCloudflare.ts` → `cloudflare:workers`  |
+| `@/Features/Support/Adapters/Telegram/Dispatch` | `Dispatch.ts` → procesa en línea | `DispatchCloudflare.ts` → `getAgentByName` |
 
 Los secretos **nunca** se incrustan en el bundle de producción: el build usa
 `envDir: "./env-empty"` para que Vite no cargue `.env`.
@@ -35,8 +35,10 @@ Endpoints /api/* (Hono montado dentro de Astro)
   │  · validación con Zod
   │  · sesión desde locals (Better Auth)
   ▼
-Dominio (src/lib/server/*)
-  │  · proyectos, CRM, conocimiento, asistente, soporte
+Features (src/Features/<Feature>/UseCases)
+  │  · soporte, asistente, conocimiento, herramientas, CRUD
+  ▼
+Puertos ──► Adapters (Drizzle, IA, Telegram, filesystem)
   ▼
 Drizzle ORM ──► Neon Postgres (driver HTTP)
                      │
@@ -57,21 +59,33 @@ src/
 │   ├── AuthLayout.astro     # login/registro
 │   ├── PublicLayout.astro   # /support
 │   └── Layout.astro         # base mínima
-├── components/              # islas Vue y componentes Astro
+├── components/              # UI genérica (shadcn-vue, tablas, formularios)
+├── Features/
+│   ├── Support/             # Domain, UseCases, Adapters (Drizzle/IA/Telegram), UI
+│   ├── Assistant/           # Domain (prompt), UseCases (RunAssistant), Adapters
+│   ├── Knowledge/           # Domain (full-text), UseCases, Drizzle adapter
+│   ├── Tools/               # registry + definitions
+│   ├── Projects/            # CRUD de proyectos
+│   ├── Dashboard/           # métricas
+│   ├── CRM/                 # clientes, contactos, campañas
+│   ├── Activity/            # log de ejecuciones
+│   └── Webhooks/            # HMAC + almacén
+├── Platform/                # Env, Database, Auth
+├── Shared/                  # utilidades puras compartidas
 ├── pages/
 │   ├── api/                 # endpoints Hono (ver 10-api-http.md)
 │   ├── support.astro        # ayuda pública
 │   ├── team.astro           # bandeja de conversaciones
 │   └── ...                  # dashboard, proyectos, CRM, ajustes
-└── lib/server/              # lógica de servidor (dominio)
+└── styles/
 
 workers/
 ├── src/db/schema.ts         # esquema Drizzle completo
 ├── src/auth/                # Better Auth
 ├── src/lib/ai/              # cliente modular de IA
-├── src/lib/knowledge/       # full-text y recorte de fragmentos
-├── src/lib/tools/           # registry + definiciones de herramientas
-└── test/                    # tests de IA, prompts, crypto, registry, knowledge
+├── src/lib/prompt/          # ensamblado de prompts
+├── src/lib/crypto.ts        # HMAC + AES
+└── test/                    # tests del motor y de las features
 ```
 
 ## Ciclo de una petición
@@ -103,13 +117,12 @@ workers/
   fuente de verdad del historial. En local (Node) no hay DO y el webhook
   procesa en línea.
 - **Open/Closed en herramientas.** Añadir una herramienta es crear un módulo en
-  `workers/src/lib/tools/definitions/` y registrarlo; ni rutas ni frontend
-  cambian.
+  `src/Features/Tools/definitions/` y registrarlo; ni rutas ni frontend cambian.
 - **Prompts en servidor.** El cliente solo recibe metadata y preguntas.
 - **Markdown seguro.** El asistente puede devolver Markdown; se renderiza con
   `markdown-it` y `html: false`.
-- **Un solo contrato de entorno.** `env-shared.ts` normaliza valores y
-  `describeAI()` alimenta `/api/health` y ajustes.
+- **Un solo contrato de entorno.** `Platform/Env/EnvShared.ts` normaliza valores
+  y `describeAI()` alimenta `/api/health` y ajustes.
 - **Idioma manual.** `i18n.routing: "manual"` evita redirecciones automáticas de
   Astro; el middleware controla el prefijo y la canonicalización `/es/...` →
   `/...` con `301`.

@@ -1,8 +1,8 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AssistantChat from "@/components/AssistantChat.vue";
-import { describeAI, getEnv } from "@/lib/server/env";
-import { getProjectContext } from "@/lib/server/project-context";
+import { describeAI, getEnv } from "@/Platform/Env/Env";
+import { getProjectContext } from "@/Features/Assistant";
 import {
   createTranslator,
   defaultLocale,

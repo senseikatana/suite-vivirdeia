@@ -1,10 +1,10 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AssistantChat from "@/components/AssistantChat.vue";
-import { listToolDefinitions } from "@/lib/server/tools";
-import { getDashboardStats } from "@/lib/server/stats";
-import { listProjects } from "@/lib/server/projects";
-import { getEnv } from "@/lib/server/env";
+import { listToolDefinitions } from "@/Features/Tools";
+import { getDashboardStats } from "@/Features/Dashboard/DashboardService";
+import { listProjects } from "@/Features/Projects/ProjectsService";
+import { getEnv } from "@/Platform/Env/Env";
 import { translateTools } from "@/i18n/tools";
 import {
   createTranslator,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref } from "vue";
-import type { DataColumn } from "@/lib/data-table";
-import { translate } from "@/lib/translate";
+import type { DataColumn } from "@/Shared/DataTable";
+import { translate } from "@/Shared/Translate";
 
 const props = withDefaults(
   defineProps<{

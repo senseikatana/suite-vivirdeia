@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { APIRoute } from "astro";
-import { getEnv, type ServerEnv } from "@/lib/server/env";
-import { listProjects } from "@/lib/server/projects";
+import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
+import { listProjects } from "@/Features/Projects/ProjectsService";
 
 function createApp(locals: App.Locals) {
   const app = new Hono<{ Bindings: ServerEnv }>();

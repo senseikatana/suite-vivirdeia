@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch } from "vue";
 import MarkdownIt from "markdown-it";
 import type { Question, ToolDefinition, ToolRunResult } from "@shared/types";
-import { translate } from "@/lib/translate";
+import { translate } from "@/Shared/Translate";
 
 /**
  * Wizard genérico: renderiza cualquier herramienta del catálogo a partir de sus

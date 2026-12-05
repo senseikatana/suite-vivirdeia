@@ -1,12 +1,12 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
-import { getEnv, type ServerEnv } from "@/lib/server/env";
-import { SIGNATURE_HEADER, sign } from "@/lib/integrations/hmac";
+import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
+import { SIGNATURE_HEADER, sign } from "@/Features/Webhooks/Adapters/Hmac";
 import {
   activeWebhooksWithSecrets,
   markWebhookStatus,
-} from "@/lib/integrations/store";
+} from "@/Features/Webhooks/Adapters/WebhookStore";
 
 const BodySchema = z.object({
   event: z.string().min(1).max(100),

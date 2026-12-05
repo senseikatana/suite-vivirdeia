@@ -2,7 +2,7 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { createTranslator, defaultLocale, localizePath } from "@/i18n";
 import { translateTool } from "@/i18n/tools";
-import { listToolDefinitions } from "@/lib/server/tools";
+import { listToolDefinitions } from "@/Features/Tools";
 
 const locale = Astro.locals.locale ?? defaultLocale;
 const t = createTranslator(locale);

@@ -10,6 +10,6 @@ import server from "@astrojs/cloudflare/entrypoints/server";
  * `wrangler.ssr.jsonc` apunta `main` a este archivo; el resto del build sigue
  * siendo el de `@astrojs/cloudflare/entrypoints/server`.
  */
-export { TelegramAgent } from "./lib/server/telegram-agent";
+export { TelegramAgent } from "./Features/Support/Adapters/Telegram/Agent";
 
 export default server;

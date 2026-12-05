@@ -2,8 +2,8 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { desc, eq, sql } from "drizzle-orm";
 import { activityLog } from "@workers/db/schema";
-import { getEnv } from "@/lib/server/env";
-import { getDb } from "@/lib/server/db";
+import { getEnv } from "@/Platform/Env/Env";
+import { getDb } from "@/Platform/Database/Db";
 import {
   createTranslator,
   defaultLocale,
@@ -11,7 +11,7 @@ import {
   localizePath,
 } from "@/i18n";
 import { translateTools } from "@/i18n/tools";
-import { listToolDefinitions } from "@/lib/server/tools";
+import { listToolDefinitions } from "@/Features/Tools";
 
 const locale = Astro.locals.locale ?? defaultLocale;
 const t = createTranslator(locale);

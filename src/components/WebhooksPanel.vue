@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { translate } from "@/lib/translate";
+import { translate } from "@/Shared/Translate";
 
 interface WebhookItem {
   id: string;

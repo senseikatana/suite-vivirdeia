@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
-import { describeAI, getEnv } from "@/lib/server/env";
-import { toolCount } from "@/lib/server/tools";
+import { describeAI, getEnv } from "@/Platform/Env/Env";
+import { toolCount } from "@/Features/Tools";
 
 /** Health check público (útil para saber si el catálogo cargó). */
 export const GET: APIRoute = ({ locals }) => {

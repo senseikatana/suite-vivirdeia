@@ -1,10 +1,10 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import DataTable from "@/components/DataTable.vue";
-import type { DataColumn } from "@/lib/data-table";
-import { listCrm } from "@/lib/server/crm";
-import { getEnv } from "@/lib/server/env";
-import { getDb } from "@/lib/server/db";
+import type { DataColumn } from "@/Shared/DataTable";
+import { listCrm } from "@/Features/CRM/CrmService";
+import { getEnv } from "@/Platform/Env/Env";
+import { getDb } from "@/Platform/Database/Db";
 import { client } from "@workers/db/schema";
 import { eq } from "drizzle-orm";
 import { createTranslator, defaultLocale, getMessages } from "@/i18n";

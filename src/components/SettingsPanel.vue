@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { Monitor, Moon, Sun } from "@lucide/vue";
-import { getStoredTheme, setTheme, type Theme } from "@/lib/theme";
-import { translate } from "@/lib/translate";
+import { getStoredTheme, setTheme, type Theme } from "@/Shared/Theme";
+import { translate } from "@/Shared/Translate";
 
 const props = defineProps<{
   user: { name: string; email: string };

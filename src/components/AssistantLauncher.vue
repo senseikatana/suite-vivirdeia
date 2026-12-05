@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { Sparkles, X } from "@lucide/vue";
 import AssistantChat from "./AssistantChat.vue";
-import { translate } from "@/lib/translate";
+import { translate } from "@/Shared/Translate";
 
 /**
  * Botón flotante del asistente. Se monta en el layout autenticado y abre un
