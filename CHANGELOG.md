@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.2] - 2026-12-05
+
+Maintenance release with 1 change.
+
+- 🧹 chore(public): update telegram Bot and App settings `dd5451b`
+  - `public/telegram-demo.gif`
+- 🧹 chore(public): update 2 files (+95/-0) `0fc0258`
+- 🚀 feat(components): add ALL, API_BASE and app `fd90364`
+- 🚀 feat(support): ayuda pública, bandeja de equipo y WhatsApp `7afe5a7`
+- 🚀 feat(assistant): base de conocimiento con RAG, panel flotante y salida Markdown `6671fbd`
+- 🚀 feat(deploy): consolidar Cloudflare SSR, Radium e i18n base `3161000`
+
 ## [0.2.1] - 2026-12-05
 
 Highlights: feat(components): add ALL, API_BASE and app and fix(static): redirigir a /login sin query params, plus 8 more changes.
