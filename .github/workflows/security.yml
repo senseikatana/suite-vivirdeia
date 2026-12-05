@@ -73,7 +73,14 @@ jobs:
       - name: Instalar (lockfile congelado)
         run: bun install --frozen-lockfile
 
-      - name: bun audit
+      # Gate de runtime: solo dependencias de producción. Las CVEs de
+      # devDependencies (esbuild vía toolchain) no llegan al Worker desplegado.
+      - name: bun audit (producción)
+        run: bun audit --production
+
+      # Informativo: muestra también las CVEs de desarrollo sin bloquear el job.
+      - name: bun audit (dev, informativo)
+        continue-on-error: true
         run: bun audit
 
   # ---------------------------------------------------------------------------

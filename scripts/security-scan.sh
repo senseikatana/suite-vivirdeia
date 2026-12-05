@@ -161,11 +161,15 @@ section "6. Auditoría de dependencias (bun audit)"
 # dedicado (`bun audit`) que sí actúa como puerta, y Dependabot propone las
 # actualizaciones. Aquí se reportan como aviso accionable.
 if command -v bun >/dev/null 2>&1; then
-  if bun audit; then
-    ok "bun audit: sin vulnerabilidades conocidas"
+  if bun audit --production; then
+    ok "bun audit --production: sin vulnerabilidades en dependencias de runtime"
   else
-    warn "bun audit encontró vulnerabilidades (ver arriba); remedia con 'bun audit fix'"
-    warn "el job 'dependency-audit' del CI fallará hasta que se actualicen"
+    fail "bun audit --production encontró vulnerabilidades de runtime"
+  fi
+  # Las CVEs de devDependencies (toolchain) no afectan al Worker desplegado;
+  # se reportan como aviso accionable, no como fallo de este escaneo.
+  if ! bun audit >/dev/null 2>&1; then
+    warn "bun audit (dev) tiene hallazgos; ejecuta 'bun audit' para verlos"
   fi
 else
   warn "bun no instalado; se omite bun audit"
