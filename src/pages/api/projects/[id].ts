@@ -2,10 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
 import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
-import {
-  deleteProject,
-  renameProject,
-} from "@/Features/Projects/ProjectsService";
+import { projects } from "@/Features/Projects";
 
 const PatchSchema = z.object({ title: z.string().min(1).max(120) });
 
@@ -31,7 +28,7 @@ function createApp(locals: App.Locals) {
       );
     }
 
-    const project = await renameProject(
+    const project = await projects.rename(
       c.env,
       userId,
       c.req.param("id"),
@@ -45,7 +42,7 @@ function createApp(locals: App.Locals) {
     const userId = locals.user?.id;
     if (!userId) return c.json({ error: "Unauthorized" }, 401);
 
-    const ok = await deleteProject(c.env, userId, c.req.param("id"));
+    const ok = await projects.remove(c.env, userId, c.req.param("id"));
     if (!ok) return c.json({ error: "Proyecto no encontrado" }, 404);
     return c.json({ ok: true });
   });

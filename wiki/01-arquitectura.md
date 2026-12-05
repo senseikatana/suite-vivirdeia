@@ -117,7 +117,7 @@ workers/
   fuente de verdad del historial. En local (Node) no hay DO y el webhook
   procesa en línea.
 - **Open/Closed en herramientas.** Añadir una herramienta es crear un módulo en
-  `src/Features/Tools/definitions/` y registrarlo; ni rutas ni frontend cambian.
+  `src/Features/Tools/Definitions/` y registrarlo; ni rutas ni frontend cambian.
 - **Prompts en servidor.** El cliente solo recibe metadata y preguntas.
 - **Markdown seguro.** El asistente puede devolver Markdown; se renderiza con
   `markdown-it` y `html: false`.

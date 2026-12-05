@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import TeamInbox from "@/Features/Support/UI/TeamInbox.vue";
-import { isSupportAgent, isTelegramConfigured } from "@/Features/Support";
+import { support } from "@/Features/Support";
 import { getEnv } from "@/Platform/Env/Env";
 import {
   createTranslator,
@@ -24,11 +24,11 @@ if (!user) {
 // La bandeja es interna: solo el dueño de los datos o un email de
 // `SUPPORT_AGENT_EMAILS`. Cualquier otra cuenta vuelve al inicio (la API
 // también responde 403, así que la página nunca filtra conversaciones).
-if (!(await isSupportAgent(env, user))) {
+if (!(await support.isAgent(env, user))) {
   return Astro.redirect(lp("/"));
 }
 
-const telegramReady = isTelegramConfigured(env);
+const telegramReady = support.isTelegramConfigured(env);
 ---
 
 <BaseLayout title={t("team.title")} active="/team">

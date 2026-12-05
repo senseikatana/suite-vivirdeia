@@ -2,11 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
 import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
-import {
-  openPublicConversation,
-  RateLimitError,
-  resolveSupportOwnerId,
-} from "@/Features/Support";
+import { RateLimitError, support } from "@/Features/Support";
 
 const BodySchema = z.object({
   externalId: z.string().min(8).max(120),
@@ -31,13 +27,13 @@ function createApp() {
       return c.json({ error: "Datos inválidos" }, 400);
     }
 
-    const ownerId = await resolveSupportOwnerId(c.env);
+    const ownerId = await support.resolveOwner(c.env);
     if (!ownerId) {
       return c.json({ error: "La ayuda aún no está disponible." }, 503);
     }
 
     try {
-      const conversation = await openPublicConversation(c.env, {
+      const conversation = await support.open(c.env, {
         ownerId,
         externalId: parsed.data.externalId,
         name: parsed.data.name,

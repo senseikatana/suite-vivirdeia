@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
 import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
-import { runAssistant } from "@/Features/Assistant";
+import { assistant } from "@/Features/Assistant";
 
 const MessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
@@ -46,7 +46,7 @@ function createApp(locals: App.Locals) {
     }
 
     try {
-      const result = await runAssistant(c.env, {
+      const result = await assistant.run(c.env, {
         userId,
         messages: parsed.data.messages,
         url: parsed.data.url,

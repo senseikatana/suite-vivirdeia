@@ -5,10 +5,10 @@ import { createAIClient } from "@workers/lib/ai";
 import { buildToolMarkdown } from "@workers/lib/ai/markdown";
 import type { ToolAnswers } from "@shared/types";
 import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
-import { getTool } from "@/Features/Tools";
-import { logToolRun } from "@/Features/Activity/ActivityService";
-import { saveProject } from "@/Features/Projects/ProjectsService";
-import { getProjectContext } from "@/Features/Assistant";
+import { tools } from "@/Features/Tools";
+import { activity } from "@/Features/Activity";
+import { projects } from "@/Features/Projects";
+import { assistant } from "@/Features/Assistant";
 
 const AnswerValue = z.union([
   z.string(),
@@ -36,7 +36,7 @@ function createApp(locals: App.Locals) {
 
   app.post("/api/tools/:slug", async (c) => {
     const slug = c.req.param("slug");
-    const tool = getTool(slug);
+    const tool = tools.get(slug);
 
     if (!tool) {
       return c.json(
@@ -91,7 +91,7 @@ function createApp(locals: App.Locals) {
       const ai = createAIClient(c.env);
       // Contexto del proyecto local (AGENTS.md/README.md), cacheado 15 s.
       // Si no existe, la herramienta funciona igual.
-      const project = await getProjectContext();
+      const project = await assistant.getProjectContext();
       const result = await tool.run({
         env: c.env,
         userId,
@@ -119,10 +119,10 @@ function createApp(locals: App.Locals) {
       }
 
       // Activity log: best-effort, no bloquea la respuesta si falla.
-      await logToolRun(c.env, userId, tool, enriched);
+      await activity.log(c.env, userId, tool, enriched);
 
       // Guardado automático como proyecto reutilizable (prompt/Markdown/JSON).
-      const saved = await saveProject(c.env, userId, {
+      const saved = await projects.save(c.env, userId, {
         tool,
         answers,
         result: enriched,

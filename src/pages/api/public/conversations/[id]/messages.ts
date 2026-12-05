@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { APIRoute } from "astro";
 import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
 import { isLocale, type Locale } from "@/i18n";
-import { handleVisitorMessage, RateLimitError } from "@/Features/Support";
+import { RateLimitError, support } from "@/Features/Support";
 
 const BodySchema = z.object({
   content: z.string().min(1).max(4_000),
@@ -34,7 +34,7 @@ function createApp() {
       : undefined;
 
     try {
-      const conversation = await handleVisitorMessage(c.env, {
+      const conversation = await support.handleVisitorMessage(c.env, {
         id: c.req.param("id"),
         content: parsed.data.content,
         locale,

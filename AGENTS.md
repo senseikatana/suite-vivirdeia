@@ -80,14 +80,17 @@ defecto (el SQL se aplica a Neon). Si una tarea exige versionarlas, quita
 
 ## Convenciones del proyecto
 
-- **Arquitectura:** monolito modular por features en
-  `src/Features/<Feature>/{Domain,UseCases,Adapters,UI}` con composition root en
-  `index.ts`. `Domain` y `UseCases` no importan Astro, Hono, Drizzle, Vue,
-  `@/Platform` ni adaptadores; los adaptadores implementan los puertos. `Tools`,
-  `Projects`, `Dashboard`, `CRM`, `Activity` y `Webhooks` viven también en
-  `src/Features`; `src/Platform` (Env/Database/Auth) y `src/Shared` son
+- **Arquitectura:** monolito modular por features en `src/Features/<Feature>/`
+  con **capas opcionales** (`Domain`, `UseCases`, `Adapters`, `UI`) y una
+  **facade singleton** con métodos flecha en `index.ts`. Las rutas y páginas
+  consumen la facade (`support.*`, `assistant.*`, `knowledge.*`…), no los
+  adaptadores. `Domain` y `UseCases` no importan Astro, Hono, Drizzle, Vue,
+  `@/Platform` ni adaptadores; los adaptadores implementan los puertos.
+  `Projects`, `Dashboard`, `CRM`, `Activity` y `Webhooks` usan solo las capas que
+  necesitan; `src/Platform` (Env/Database/Auth) y `src/Shared` son
   transversales. Se valida con `bun run architecture:check`. Referencia:
-  [`ARCHITECTURE.md`](./ARCHITECTURE.md) y
+  [`ARCHITECTURE.md`](./ARCHITECTURE.md),
+  [`src/Features/README.md`](./src/Features/README.md) y
   [`wiki/13-arquitectura-por-features.md`](./wiki/13-arquitectura-por-features.md).
 - **i18n:** es/ca/en/fr. Español sin prefijo; el resto con `/ca`, `/en`, `/fr`.
   El middleware reescribe a la ruta interna y resuelve el idioma desde

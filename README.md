@@ -28,8 +28,11 @@ despliegue, variables, base de datos, API, seguridad y Telegram paso a paso).
 └── shared/       # Contrato TypeScript compartido (sin runtime)
 ```
 
-La arquitectura y la regla de dependencias están en
-[`ARCHITECTURE.md`](./ARCHITECTURE.md) y
+Cada feature expone una **facade singleton** con métodos flecha (`support.*`,
+`assistant.*`, `knowledge.*`…) y crea solo las capas que necesita. La
+arquitectura, la regla de dependencias y el patrón de facade están en
+[`ARCHITECTURE.md`](./ARCHITECTURE.md),
+[`src/Features/README.md`](./src/Features/README.md) y
 [`wiki/13-arquitectura-por-features.md`](./wiki/13-arquitectura-por-features.md).
 
 ## Asistente y proyectos

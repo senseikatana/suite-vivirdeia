@@ -2,8 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
 import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
-import { getProjectContext } from "@/Features/Assistant";
-import { fetchSiteContext } from "@/Features/Assistant";
+import { assistant } from "@/Features/Assistant";
 
 const BodySchema = z.object({ url: z.string().min(1).max(2_048) });
 
@@ -15,7 +14,7 @@ function createApp(locals: App.Locals) {
     const userId = locals.user?.id;
     if (!userId) return c.json({ error: "Unauthorized" }, 401);
 
-    const project = await getProjectContext();
+    const project = await assistant.getProjectContext();
     return c.json({
       project: { files: project.files, chars: project.text.length },
     });
@@ -41,7 +40,7 @@ function createApp(locals: App.Locals) {
       );
     }
 
-    const site = await fetchSiteContext(parsed.data.url);
+    const site = await assistant.fetchSite(parsed.data.url);
     if (!site.ok) {
       return c.json({ error: site.error ?? "No se pudo leer la URL." }, 400);
     }

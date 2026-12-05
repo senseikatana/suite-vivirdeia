@@ -2,7 +2,7 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AssistantChat from "@/Features/Assistant/UI/AssistantChat.vue";
 import { describeAI, getEnv } from "@/Platform/Env/Env";
-import { getProjectContext } from "@/Features/Assistant";
+import { assistant } from "@/Features/Assistant";
 import {
   createTranslator,
   defaultLocale,
@@ -22,7 +22,7 @@ if (!user) {
   return Astro.redirect(lp("/login"));
 }
 
-const project = await getProjectContext();
+const project = await assistant.getProjectContext();
 ---
 
 <BaseLayout title={t("assistant.title")} active="/assistant">

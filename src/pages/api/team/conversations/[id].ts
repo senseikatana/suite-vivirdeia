@@ -2,12 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
 import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
-import {
-  applyTeamActionFor,
-  getTeamConversationFor,
-  isSupportAgent,
-  resolveSupportOwnerId,
-} from "@/Features/Support";
+import { support } from "@/Features/Support";
 
 const BodySchema = z.object({
   action: z.enum(["take", "close", "reopen", "reply"]),
@@ -31,14 +26,14 @@ function createApp(locals: App.Locals) {
 
   app.get("/api/team/conversations/:id", async (c) => {
     if (!locals.user?.id) return c.json({ error: "Unauthorized" }, 401);
-    if (!(await isSupportAgent(c.env, locals.user))) {
+    if (!(await support.isAgent(c.env, locals.user))) {
       return c.json({ error: "Forbidden" }, 403);
     }
 
-    const ownerId = await resolveSupportOwnerId(c.env);
+    const ownerId = await support.resolveOwner(c.env);
     if (!ownerId) return c.json({ error: "No encontrada" }, 404);
 
-    const conversation = await getTeamConversationFor(c.env, {
+    const conversation = await support.getTeam(c.env, {
       ownerId,
       id: c.req.param("id"),
     });
@@ -48,11 +43,11 @@ function createApp(locals: App.Locals) {
 
   app.post("/api/team/conversations/:id", async (c) => {
     if (!locals.user?.id) return c.json({ error: "Unauthorized" }, 401);
-    if (!(await isSupportAgent(c.env, locals.user))) {
+    if (!(await support.isAgent(c.env, locals.user))) {
       return c.json({ error: "Forbidden" }, 403);
     }
 
-    const ownerId = await resolveSupportOwnerId(c.env);
+    const ownerId = await support.resolveOwner(c.env);
     if (!ownerId) return c.json({ error: "No encontrada" }, 404);
 
     let raw: unknown;
@@ -66,7 +61,7 @@ function createApp(locals: App.Locals) {
       return c.json({ error: "Datos inválidos" }, 400);
     }
 
-    const result = await applyTeamActionFor(c.env, {
+    const result = await support.applyTeamAction(c.env, {
       ownerId,
       id: c.req.param("id"),
       action: parsed.data.action,

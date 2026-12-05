@@ -2,7 +2,7 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import DataTable from "@/components/DataTable.vue";
 import type { DataColumn } from "@/Shared/DataTable";
-import { listCrm } from "@/Features/CRM/CrmService";
+import { crm } from "@/Features/CRM";
 import { getEnv } from "@/Platform/Env/Env";
 import { createTranslator, defaultLocale, getMessages } from "@/i18n";
 
@@ -13,7 +13,7 @@ const messages = getMessages(locale);
 const env = getEnv(Astro.locals);
 const userId = Astro.locals.user?.id;
 
-const rows = userId ? await listCrm(env, userId, "clients") : [];
+const rows = userId ? await crm.list(env, userId, "clients") : [];
 
 const columns: DataColumn[] = [
   { key: "name", label: t("crm.clients.columns.name"), required: true },

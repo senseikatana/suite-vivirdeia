@@ -13,12 +13,7 @@ import type {
   ToolResult,
 } from "@workers/lib/types";
 import { assemblePrompt, type PromptSection } from "@workers/lib/prompt";
-import {
-  fetchSiteContext,
-  normalizeHttpUrl,
-  siteContextToPrompt,
-  type SiteContext,
-} from "@/Features/Assistant";
+import { assistant, type SiteContext } from "@/Features/Assistant";
 import { list, num, reqStr, str } from "../Domain/Answers";
 import { toolMeta } from "../Domain/Result";
 
@@ -378,8 +373,8 @@ export const tool: Tool = {
     const referencia = str(answers, "referencia");
     if (referencia) {
       try {
-        normalizeHttpUrl(referencia);
-        site = await fetchSiteContext(referencia);
+        assistant.normalizeUrl(referencia);
+        site = await assistant.fetchSite(referencia);
       } catch {
         site = undefined;
       }
@@ -390,7 +385,7 @@ export const tool: Tool = {
 
     if (site?.ok) {
       overrides["referencia"] = [
-        siteContextToPrompt(site),
+        assistant.siteToPrompt(site),
         "",
         "Tarea: rediseña a partir de esta estructura real. Conserva la arquitectura de información que funcione, elimina ruido, prioriza conversión y accesibilidad, y explica los cambios clave.",
       ].join("\n");

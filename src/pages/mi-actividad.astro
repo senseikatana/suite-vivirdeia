@@ -1,9 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { desc, eq, sql } from "drizzle-orm";
-import { activityLog } from "@workers/db/schema";
 import { getEnv } from "@/Platform/Env/Env";
-import { getDb } from "@/Platform/Database/Db";
+import { activity, type ActivityItem } from "@/Features/Activity";
 import {
   createTranslator,
   defaultLocale,
@@ -11,7 +9,7 @@ import {
   localizePath,
 } from "@/i18n";
 import { translateTools } from "@/i18n/tools";
-import { listToolDefinitions } from "@/Features/Tools";
+import { tools } from "@/Features/Tools";
 
 const locale = Astro.locals.locale ?? defaultLocale;
 const t = createTranslator(locale);
@@ -27,42 +25,22 @@ const page = Math.max(
 );
 const offset = (page - 1) * PAGE_SIZE;
 
-let items: {
-  id: string;
-  toolSlug: string;
-  toolTitle: string;
-  summary: string | null;
-  createdAt: Date;
-}[] = [];
+let items: ActivityItem[] = [];
 let total = 0;
 
 if (userId && env.DATABASE_URL) {
-  try {
-    const db = getDb(env);
-    const [rows, count] = await Promise.all([
-      db
-        .select()
-        .from(activityLog)
-        .where(eq(activityLog.ownerId, userId))
-        .orderBy(desc(activityLog.createdAt))
-        .limit(PAGE_SIZE)
-        .offset(offset),
-      db
-        .select({ n: sql<number>`count(*)::int` })
-        .from(activityLog)
-        .where(eq(activityLog.ownerId, userId)),
-    ]);
-    items = rows;
-    total = count[0]?.n ?? 0;
-  } catch (err) {
-    console.error("[mi-actividad] no se pudo leer la actividad", err);
-  }
+  const result = await activity.list(env, userId, {
+    limit: PAGE_SIZE,
+    offset,
+  });
+  items = result.items;
+  total = result.total;
 }
 
 const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
 const titles = new Map(
-  translateTools(listToolDefinitions(), locale).map((tool) => [
+  translateTools(tools.definitions(), locale).map((tool) => [
     tool.slug,
     tool.title,
   ]),

@@ -1,4 +1,4 @@
-import { retrieveKnowledgeFor } from "@/Features/Knowledge";
+import { knowledge } from "@/Features/Knowledge";
 import type { ServerEnv } from "@/Platform/Env/Env";
 import type { AssistantKnowledge } from "../Domain/Ports";
 
@@ -6,6 +6,6 @@ import type { AssistantKnowledge } from "../Domain/Ports";
 export function createAssistantKnowledge(env: ServerEnv): AssistantKnowledge {
   return {
     retrieve: (ownerId, query, limit, visibility) =>
-      retrieveKnowledgeFor(env, ownerId, query, limit, visibility),
+      knowledge.retrieve(env, ownerId, query, limit, visibility),
   };
 }

@@ -1,4 +1,4 @@
-import { knowledgeToPrompt } from "@/Features/Knowledge";
+import { knowledgeToPrompt } from "@/Features/Knowledge/Domain/Text";
 import {
   buildAssistantSystemPrompt,
   sanitizeAssistantMessages,

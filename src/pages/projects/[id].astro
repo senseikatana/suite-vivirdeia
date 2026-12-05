@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import CopyButton from "@/components/CopyButton.vue";
-import { getProject } from "@/Features/Projects/ProjectsService";
+import { projects } from "@/Features/Projects";
 import { getEnv } from "@/Platform/Env/Env";
 import { renderMarkdown } from "@/Shared/Markdown";
 import {
@@ -23,7 +23,7 @@ if (!userId || !id) {
   return Astro.redirect(lp("/projects"));
 }
 
-const project = await getProject(env, userId, id);
+const project = await projects.get(env, userId, id);
 if (!project) {
   return Astro.redirect(lp("/projects"));
 }

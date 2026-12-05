@@ -8,7 +8,7 @@ import {
 } from "@workers/db/schema";
 import { getDb } from "@/Platform/Database/Db";
 import type { ServerEnv } from "@/Platform/Env/Env";
-import { toolCount } from "@/Features/Tools";
+import { tools } from "@/Features/Tools";
 
 export interface DashboardStats {
   tools: number;
@@ -36,7 +36,7 @@ export async function getDashboardStats(
   env: ServerEnv,
   userId?: string,
 ): Promise<DashboardStats> {
-  const stats: DashboardStats = { ...ZERO, tools: toolCount() };
+  const stats: DashboardStats = { ...ZERO, tools: tools.count() };
   if (!env.DATABASE_URL || !userId) return stats;
 
   try {

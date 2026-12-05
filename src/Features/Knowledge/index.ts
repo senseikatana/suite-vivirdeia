@@ -8,6 +8,7 @@ import type {
   KnowledgeVisibility,
   RetrievedKnowledge,
 } from "./Domain/Knowledge";
+import { knowledgeToPrompt } from "./Domain/Text";
 import { createKnowledgeDoc } from "./UseCases/CreateKnowledgeDoc";
 import { deleteKnowledgeDoc } from "./UseCases/DeleteKnowledgeDoc";
 import { getKnowledgeDoc } from "./UseCases/GetKnowledgeDoc";
@@ -23,64 +24,60 @@ export type {
   KnowledgeVisibility,
   RetrievedKnowledge,
 };
-export { knowledgeToPrompt } from "./Domain/Text";
 
 /**
- * Composition root de `Knowledge`.
+ * Facade singleton de `Knowledge`.
  *
- * Mantiene las firmas que consumen las rutas, pero los casos de uso reciben
- * el puerto `KnowledgeRepository` y se prueban con dobles.
+ * Métodos arrow para conservar `this`. El repositorio se construye por llamada
+ * a partir del `env`; no hay estado mutable compartido.
  */
-function deps(env: ServerEnv) {
-  return { knowledge: createKnowledgeRepository(env) };
+export class KnowledgeFacade {
+  static readonly instance = new KnowledgeFacade();
+
+  private repository = (env: ServerEnv) => createKnowledgeRepository(env);
+
+  private deps = (env: ServerEnv) => ({
+    knowledge: this.repository(env),
+  });
+
+  list = (env: ServerEnv, ownerId: string): Promise<KnowledgeSummary[]> =>
+    listKnowledgeDocs(this.deps(env), ownerId);
+
+  get = (
+    env: ServerEnv,
+    ownerId: string,
+    id: string,
+  ): Promise<KnowledgeDocument | null> =>
+    getKnowledgeDoc(this.deps(env), ownerId, id);
+
+  create = (
+    env: ServerEnv,
+    ownerId: string,
+    input: KnowledgeInput,
+  ): Promise<KnowledgeDocument | null> =>
+    createKnowledgeDoc(this.deps(env), ownerId, input);
+
+  update = (
+    env: ServerEnv,
+    ownerId: string,
+    id: string,
+    patch: KnowledgePatch,
+  ): Promise<KnowledgeDocument | null> =>
+    updateKnowledgeDoc(this.deps(env), ownerId, id, patch);
+
+  remove = (env: ServerEnv, ownerId: string, id: string): Promise<boolean> =>
+    deleteKnowledgeDoc(this.deps(env), ownerId, id);
+
+  retrieve = (
+    env: ServerEnv,
+    ownerId: string,
+    query: string,
+    limit = 4,
+    visibility?: KnowledgeVisibility,
+  ): Promise<RetrievedKnowledge[]> =>
+    retrieveKnowledge(this.deps(env), ownerId, query, limit, visibility);
+
+  toPrompt = (documents: RetrievedKnowledge[]) => knowledgeToPrompt(documents);
 }
 
-export function listKnowledge(
-  env: ServerEnv,
-  ownerId: string,
-): Promise<KnowledgeSummary[]> {
-  return listKnowledgeDocs(deps(env), ownerId);
-}
-
-export function getKnowledge(
-  env: ServerEnv,
-  ownerId: string,
-  id: string,
-): Promise<KnowledgeDocument | null> {
-  return getKnowledgeDoc(deps(env), ownerId, id);
-}
-
-export function createKnowledge(
-  env: ServerEnv,
-  ownerId: string,
-  input: KnowledgeInput,
-): Promise<KnowledgeDocument | null> {
-  return createKnowledgeDoc(deps(env), ownerId, input);
-}
-
-export function updateKnowledge(
-  env: ServerEnv,
-  ownerId: string,
-  id: string,
-  patch: KnowledgePatch,
-): Promise<KnowledgeDocument | null> {
-  return updateKnowledgeDoc(deps(env), ownerId, id, patch);
-}
-
-export function deleteKnowledge(
-  env: ServerEnv,
-  ownerId: string,
-  id: string,
-): Promise<boolean> {
-  return deleteKnowledgeDoc(deps(env), ownerId, id);
-}
-
-export function retrieveKnowledgeFor(
-  env: ServerEnv,
-  ownerId: string,
-  query: string,
-  limit = 4,
-  visibility?: KnowledgeVisibility,
-): Promise<RetrievedKnowledge[]> {
-  return retrieveKnowledge(deps(env), ownerId, query, limit, visibility);
-}
+export const knowledge = KnowledgeFacade.instance;

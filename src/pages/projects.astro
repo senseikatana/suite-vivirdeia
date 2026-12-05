@@ -1,8 +1,8 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import ProjectsBrowser from "@/Features/Projects/UI/ProjectsBrowser.vue";
-import { listProjects } from "@/Features/Projects/ProjectsService";
-import { listToolDefinitions } from "@/Features/Tools";
+import { projects } from "@/Features/Projects";
+import { tools } from "@/Features/Tools";
 import { getEnv } from "@/Platform/Env/Env";
 import { translateTools } from "@/i18n/tools";
 import {
@@ -19,15 +19,17 @@ const lp = (path: string) => localizePath(locale, path);
 const env = getEnv(Astro.locals);
 const userId = Astro.locals.user?.id;
 
-const projects = userId ? await listProjects(env, userId, { limit: 200 }) : [];
-const tools = translateTools(listToolDefinitions(), locale).map((tool) => ({
+const projectList = userId
+  ? await projects.list(env, userId, { limit: 200 })
+  : [];
+const toolList = translateTools(tools.definitions(), locale).map((tool) => ({
   slug: tool.slug,
   title: tool.title,
 }));
 
 // El asistente también guarda proyectos: aparece como filtro si hay alguno.
-if (projects.some((project) => project.toolSlug === "assistant")) {
-  tools.push({ slug: "assistant", title: t("assistant.heading") });
+if (projectList.some((project) => project.toolSlug === "assistant")) {
+  toolList.push({ slug: "assistant", title: t("assistant.heading") });
 }
 ---
 
@@ -55,8 +57,8 @@ if (projects.some((project) => project.toolSlug === "assistant")) {
 
     <ProjectsBrowser
       client:load
-      projects={projects}
-      tools={tools}
+      projects={projectList}
+      tools={toolList}
       messages={getMessages(locale)}
       base={lp("").replace(/\/$/, "")}
     />

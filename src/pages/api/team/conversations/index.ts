@@ -1,12 +1,7 @@
 import { Hono } from "hono";
 import type { APIRoute } from "astro";
 import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
-import {
-  isSupportAgent,
-  listTeamConversationsFor,
-  resolveSupportOwnerId,
-  type ConversationStatus,
-} from "@/Features/Support";
+import { support, type ConversationStatus } from "@/Features/Support";
 
 function parseStatus(value: string | undefined): ConversationStatus | "all" {
   return value === "waiting" ||
@@ -25,16 +20,16 @@ function createApp(locals: App.Locals) {
 
     // Autorización real: la sesión no basta. Solo el dueño de los datos o un
     // email de `SUPPORT_AGENT_EMAILS` puede ver la bandeja del equipo.
-    if (!(await isSupportAgent(c.env, locals.user))) {
+    if (!(await support.isAgent(c.env, locals.user))) {
       return c.json({ error: "Forbidden" }, 403);
     }
 
-    // `resolveSupportOwner` sigue siendo la fuente de propiedad de los datos
+    // `resolveOwner` sigue siendo la fuente de propiedad de los datos
     // (qué `owner_id` se lista), no la identidad del usuario de la sesión.
-    const ownerId = await resolveSupportOwnerId(c.env);
+    const ownerId = await support.resolveOwner(c.env);
     if (!ownerId) return c.json({ conversations: [] });
 
-    const conversations = await listTeamConversationsFor(
+    const conversations = await support.listTeam(
       c.env,
       ownerId,
       parseStatus(c.req.query("status")),

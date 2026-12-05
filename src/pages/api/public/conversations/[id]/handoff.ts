@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
 import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
-import { requestPublicHandoff } from "@/Features/Support";
+import { support } from "@/Features/Support";
 
 const BodySchema = z.object({
   reason: z.string().max(500).optional(),
@@ -25,7 +25,7 @@ function createApp() {
     const parsed = BodySchema.safeParse(body);
     const data = parsed.success ? parsed.data : {};
 
-    const conversation = await requestPublicHandoff(c.env, {
+    const conversation = await support.requestHandoff(c.env, {
       id,
       reason: data.reason,
       name: data.name,

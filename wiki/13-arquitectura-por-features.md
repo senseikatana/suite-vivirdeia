@@ -23,12 +23,16 @@ el destino: **features verticales + fronteras limpias dentro**.
 
 ```text
 src/Features/<Feature>/
-├── Domain/        # Tipos, reglas y puertos. TypeScript puro.
-├── UseCases/      # Casos de uso. Orquestan Domain + puertos.
-├── Adapters/      # Drizzle, IA, Telegram, filesystem.
-├── UI/            # Islas Vue propias de la feature.
-└── index.ts       # Composition root.
+├── Domain/        # (opcional) Tipos, reglas y puertos.
+├── UseCases/      # (opcional) Casos de uso.
+├── Adapters/      # (opcional) Drizzle, IA, Telegram, filesystem.
+├── UI/            # (opcional) Islas Vue propias.
+└── index.ts       # Facade singleton + composition root.
 ```
+
+No todas las features tienen las cuatro capas. Solo se crean las que aportan
+valor: `Support`, `Assistant`, `Knowledge` y `Tools` usan varias; `Projects`,
+`Dashboard`, `CRM`, `Activity` y `Webhooks` usan las mínimas.
 
 Carpetas transversales:
 
@@ -65,26 +69,61 @@ bun run architecture:check
 `scripts/check-architecture.mjs` falla si `Domain`, `UseCases` o `UI` importan
 algo prohibido. También corre en el job `repo-hardening` de CI.
 
+## Facade singleton
+
+Cada feature expone una clase facade singleton con métodos flecha. Las rutas y
+páginas consumen la instancia, no los adaptadores:
+
+```ts
+// src/Features/Support/index.ts
+export class SupportFacade {
+  static readonly instance = new SupportFacade();
+
+  private conversations = (env: ServerEnv) => createConversationRepository(env);
+
+  open = (env: ServerEnv, input: OpenInput) =>
+    openConversation({ conversations: this.conversations(env) }, input);
+}
+
+export const support = SupportFacade.instance;
+```
+
+```ts
+// src/pages/api/public/conversations/index.ts
+const conversation = await support.open(c.env, { ownerId, externalId });
+```
+
+Reglas:
+
+- Métodos **arrow** para conservar `this` al desestructurar o pasar callbacks.
+- La facade **no guarda estado de request**; los adaptadores se construyen por
+  llamada a partir del `env`.
+- `Domain` y `UseCases` no importan la facade ni adaptadores.
+- El webhook de Telegram importa `Dispatch` directamente para que el alias de
+  Vite lo sustituya por `DispatchCloudflare` en Workers.
+- En páginas, evita nombres locales que colisionen con la facade
+  (`projectList`, `hookList`…).
+
 ## Features
 
-| Feature     | Estado      | Notas                                                                                 |
-| :---------- | :---------- | :------------------------------------------------------------------------------------ |
-| `Support`   | Completa    | Domain + UseCases + Adapters (Drizzle, IA, Telegram) + UI. Tests con repo en memoria. |
-| `Assistant` | Completa    | Puertos para IA, Knowledge, contexto del proyecto y lector de webs.                   |
-| `Knowledge` | Completa    | Repositorio Drizzle + full-text; casos de uso finos.                                  |
-| `Tools`     | Completa    | Registry Open/Closed + definiciones; ya era vertical.                                 |
-| `Projects`  | Servicio    | CRUD simple; se dividirá si crece.                                                    |
-| `Dashboard` | Servicio    | Métricas de inicio.                                                                   |
-| `CRM`       | Servicio    | Clientes, contactos, campañas.                                                        |
-| `Activity`  | Servicio    | Log de ejecuciones.                                                                   |
-| `Webhooks`  | Adaptadores | HMAC + almacén de webhooks.                                                           |
+| Feature     | Capas                                | Notas                                        |
+| :---------- | :----------------------------------- | :------------------------------------------- |
+| `Support`   | Domain + UseCases + Adapters + UI    | Tests con repo en memoria.                   |
+| `Assistant` | Domain + UseCases + Adapters + UI    | Puertos para IA, Knowledge, contexto y webs. |
+| `Knowledge` | Domain + UseCases + Adapters + UI    | Repositorio Drizzle + full-text.             |
+| `Tools`     | Domain + Adapters + Definitions + UI | Registry Open/Closed.                        |
+| `Projects`  | Servicio + UI                        | CRUD simple; se dividirá si crece.           |
+| `Dashboard` | Servicio                             | Métricas de inicio.                          |
+| `CRM`       | Servicio                             | Clientes, contactos, campañas.               |
+| `Activity`  | Servicio                             | Log de ejecuciones.                          |
+| `Webhooks`  | Adapters + UI                        | HMAC + almacén de webhooks.                  |
 
 ## Ejemplo: Support
 
 ```text
 SupportChat.vue
   → POST /api/public/conversations/:id/messages
-  → Features/Support/index.ts (composition root)
+  → support.handleVisitorMessage (facade singleton)
   → PostVisitorMessage (UseCase)
       ├─ ConversationRepository (puerto) → DrizzleConversationRepository
       └─ SupportAssistant (puerto) → AiSupportAssistant → IA + Knowledge
@@ -101,10 +140,10 @@ POST /api/telegram
 ## Cómo añadir una feature
 
 1. Crea `src/Features/MiFeature/`.
-2. Define `Domain` (tipos, reglas, puertos).
-3. Escribe `UseCases` que reciban los puertos.
-4. Implementa `Adapters` (Drizzle, IA, canal, filesystem).
-5. Crea `index.ts` como composition root.
+2. Añade solo las capas que necesites (no fuerces las cuatro).
+3. Define los puertos si hay infraestructura que pueda cambiar.
+4. Crea `index.ts` con una facade singleton de métodos flecha.
+5. Añade un `README.md` con las capas y la API de la facade.
 6. Añade tests de casos de uso con dobles en memoria.
 7. Ejecuta `bun run check`, `bun test`, `bun run architecture:check` y
    `bun run build:worker`.

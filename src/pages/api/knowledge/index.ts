@@ -1,9 +1,9 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
-import { fetchSiteContext, siteContextToPrompt } from "@/Features/Assistant";
+import { assistant } from "@/Features/Assistant";
 import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
-import { createKnowledge, listKnowledge } from "@/Features/Knowledge";
+import { knowledge } from "@/Features/Knowledge";
 
 const BodySchema = z.object({
   title: z.string().max(160).optional(),
@@ -21,7 +21,7 @@ function createApp(locals: App.Locals) {
     const userId = locals.user?.id;
     if (!userId) return c.json({ error: "Unauthorized" }, 401);
 
-    return c.json({ documents: await listKnowledge(c.env, userId) });
+    return c.json({ documents: await knowledge.list(c.env, userId) });
   });
 
   app.post("/api/knowledge", async (c) => {
@@ -49,11 +49,11 @@ function createApp(locals: App.Locals) {
 
     // Importación desde URL: reutiliza el extractor del asistente.
     if (!content && sourceUrl) {
-      const site = await fetchSiteContext(sourceUrl);
+      const site = await assistant.fetchSite(sourceUrl);
       if (!site.ok) {
         return c.json({ error: site.error ?? "No se pudo leer la URL." }, 400);
       }
-      content = siteContextToPrompt(site).trim();
+      content = assistant.siteToPrompt(site).trim();
       title ||= site.title ?? site.siteName ?? sourceUrl;
       sourceUrl = site.finalUrl ?? sourceUrl;
     }
@@ -65,7 +65,7 @@ function createApp(locals: App.Locals) {
       );
     }
 
-    const document = await createKnowledge(c.env, userId, {
+    const document = await knowledge.create(c.env, userId, {
       title: title || sourceUrl || content.slice(0, 80),
       content: content.slice(0, 200_000),
       sourceUrl: sourceUrl || null,

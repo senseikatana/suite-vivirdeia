@@ -2,15 +2,10 @@ import { Hono } from "hono";
 import type { APIRoute } from "astro";
 import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
 import {
-  handleTelegramMessage,
   MAX_TELEGRAM_BODY_BYTES,
   MAX_TELEGRAM_UPDATES,
-  parseTelegramUpdates,
-  resolveSupportOwnerId,
-  sendTelegramText,
+  support,
   TELEGRAM_HANDOFF_NOTICE,
-  telegramUpdatePayload,
-  verifyTelegramSecret,
 } from "@/Features/Support";
 import {
   dispatchTelegramUpdate,
@@ -45,7 +40,7 @@ function createApp() {
     }
 
     const header = c.req.header("x-telegram-bot-api-secret-token") ?? null;
-    if (!verifyTelegramSecret(c.env, header)) {
+    if (!support.verifyWebhook(c.env, header)) {
       return c.text("forbidden", 403);
     }
 
@@ -64,13 +59,13 @@ function createApp() {
     }
 
     // La deduplicación es durable y vive en el Agent, no en este proceso.
-    const messages = parseTelegramUpdates(payload);
+    const messages = support.parseUpdates(payload);
     if (messages.length > MAX_TELEGRAM_UPDATES) {
       return c.text("too many updates", 413);
     }
     if (messages.length === 0) return c.text("ok", 200);
 
-    const ownerId = await resolveSupportOwnerId(c.env);
+    const ownerId = await support.resolveOwner(c.env);
     if (!ownerId) return c.text("ok", 200);
 
     // Camino de producción: encola en el Agent por chat y responde 200 en
@@ -81,7 +76,7 @@ function createApp() {
         for (const message of messages) {
           await dispatchTelegramUpdate(
             c.env,
-            telegramUpdatePayload(message, {
+            support.updatePayload(message, {
               ownerId,
               locale: LOCALE,
               brand: BRAND,
@@ -99,7 +94,7 @@ function createApp() {
     // en línea, igual que antes de introducir el Agent.
     for (const message of messages) {
       try {
-        const result = await handleTelegramMessage(c.env, {
+        const result = await support.handleTelegramMessage(c.env, {
           ownerId,
           from: message.chatId,
           name: message.name,
@@ -108,9 +103,9 @@ function createApp() {
           brand: BRAND,
         });
         if (result.reply) {
-          await sendTelegramText(c.env, message.chatId, result.reply);
+          await support.sendTelegram(c.env, message.chatId, result.reply);
         } else if (result.status === "waiting") {
-          await sendTelegramText(
+          await support.sendTelegram(
             c.env,
             message.chatId,
             TELEGRAM_HANDOFF_NOTICE,

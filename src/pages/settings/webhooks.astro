@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import WebhooksPanel from "@/Features/Webhooks/UI/WebhooksPanel.vue";
-import { listWebhooks } from "@/Features/Webhooks/Adapters/WebhookStore";
+import { webhooks } from "@/Features/Webhooks";
 import { getEnv } from "@/Platform/Env/Env";
 import {
   createTranslator,
@@ -21,7 +21,7 @@ if (!user) {
   return Astro.redirect(lp("/login"));
 }
 
-const webhooks = await listWebhooks(env, user.id);
+const hookList = await webhooks.list(env, user.id);
 ---
 
 <BaseLayout title={t("webhooks.title")} active="/settings">
@@ -43,7 +43,7 @@ const webhooks = await listWebhooks(env, user.id);
 
     <WebhooksPanel
       client:load
-      webhooks={webhooks}
+      webhooks={hookList}
       messages={getMessages(locale)}
     />
   </div>

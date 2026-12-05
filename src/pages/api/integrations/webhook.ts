@@ -2,13 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
 import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
-import {
-  WebhookError,
-  createWebhook,
-  deleteWebhook,
-  listWebhooks,
-  setWebhookActive,
-} from "@/Features/Webhooks/Adapters/WebhookStore";
+import { WebhookError, webhooks } from "@/Features/Webhooks";
 
 const BodySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), url: z.string().min(1).max(2048) }),
@@ -28,7 +22,7 @@ function createApp(locals: App.Locals) {
     if (!userId) return c.json({ error: "Unauthorized" }, 401);
 
     try {
-      return c.json({ webhooks: await listWebhooks(c.env, userId) });
+      return c.json({ webhooks: await webhooks.list(c.env, userId) });
     } catch (err) {
       console.error("[webhooks] list", err);
       return c.json({ error: "Error interno" }, 500);
@@ -58,12 +52,12 @@ function createApp(locals: App.Locals) {
       switch (parsed.data.action) {
         case "create":
           return c.json(
-            { webhook: await createWebhook(c.env, userId, parsed.data.url) },
+            { webhook: await webhooks.create(c.env, userId, parsed.data.url) },
             201,
           );
         case "update":
           return c.json({
-            webhook: await setWebhookActive(
+            webhook: await webhooks.setActive(
               c.env,
               userId,
               parsed.data.id,
@@ -71,7 +65,7 @@ function createApp(locals: App.Locals) {
             ),
           });
         case "delete":
-          return c.json(await deleteWebhook(c.env, userId, parsed.data.id));
+          return c.json(await webhooks.remove(c.env, userId, parsed.data.id));
       }
     } catch (err) {
       if (err instanceof WebhookError) {

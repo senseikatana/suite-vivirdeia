@@ -5,21 +5,25 @@
 Mi Suite es un **monolito modular por features** (Vertical Slice) con la **regla
 de dependencias de Clean Architecture** aplicada dentro de cada feature. No es
 Clean Architecture “de manual”: no hay capas globales ni un `entities/` para cada
-tabla. Cada capacidad de negocio vive en `src/Features/<Feature>/` y contiene lo
-que necesita:
+tabla. Cada capacidad de negocio vive en `src/Features/<Feature>/` y **solo crea
+las capas que necesita**:
 
 ```text
 src/Features/<Feature>/
-├── Domain/        # Reglas, tipos y puertos. TypeScript puro.
-├── UseCases/      # Casos de uso. Orquestan Domain + puertos.
-├── Adapters/      # Drizzle, IA, Telegram, filesystem, env.
-├── UI/            # Islas Vue específicas de la feature.
-└── index.ts       # Composition root: une adaptadores y casos de uso.
+├── Domain/        # (opcional) Reglas, tipos y puertos.
+├── UseCases/      # (opcional) Casos de uso.
+├── Adapters/      # (opcional) Drizzle, IA, Telegram, filesystem, env.
+├── UI/            # (opcional) Islas Vue específicas de la feature.
+└── index.ts       # Facade singleton + composition root.
 ```
 
+No todas las features tienen las cuatro capas. `Support`, `Assistant`,
+`Knowledge` y `Tools` las usan porque tienen fronteras reales. `Projects`,
+`Dashboard`, `CRM`, `Activity` y `Webhooks` usan solo las que necesitan.
+
 Astro, Hono y Vue son **mecanismos de entrega**, no el centro de la aplicación.
-`src/pages` y `src/pages/api` se quedan como envoltorios finos que delegan en los
-casos de uso.
+`src/pages` y `src/pages/api` se quedan como envoltorios finos que delegan en la
+facade de cada feature.
 
 ## Estructura
 
@@ -36,17 +40,22 @@ suite-vivirdeia/
 │   │   │   ├── Domain/       # Prompt, SiteContext, Types, Ports
 │   │   │   ├── UseCases/     # RunAssistant
 │   │   │   ├── Adapters/     # AiClient, KnowledgeAdapter, ProjectContext, SiteReader
-│   │   │   └── UI/           # (las islas viven en src/components por ahora)
+│   │   │   └── UI/           # AssistantChat.vue, AssistantLauncher.vue
 │   │   ├── Knowledge/        # Base de conocimiento + full-text
 │   │   │   ├── Domain/       # Knowledge, Text, Ports
 │   │   │   ├── UseCases/     # List/Get/Create/Update/Delete/Retrieve
-│   │   │   └── Adapters/     # DrizzleKnowledgeRepository
+│   │   │   ├── Adapters/     # DrizzleKnowledgeRepository
+│   │   │   └── UI/           # KnowledgePanel.vue
 │   │   ├── Tools/            # Registry + definiciones (Open/Closed)
-│   │   ├── Projects/         # CRUD de proyectos
-│   │   ├── Dashboard/        # Métricas del inicio
-│   │   ├── CRM/              # Clientes, contactos, campañas
-│   │   ├── Activity/         # Log de ejecuciones
-│   │   └── Webhooks/         # HMAC + almacén de webhooks
+│   │   │   ├── Domain/       # Registry, Result, Answers
+│   │   │   ├── Adapters/     # AiOutput
+│   │   │   ├── Definitions/  # una herramienta por archivo
+│   │   │   └── UI/           # Wizard.vue
+│   │   ├── Projects/         # CRUD de proyectos + UI
+│   │   ├── Dashboard/        # Métricas del inicio (servicio)
+│   │   ├── CRM/              # Clientes, contactos, campañas (servicio)
+│   │   ├── Activity/         # Log de ejecuciones (servicio)
+│   │   └── Webhooks/         # HMAC + almacén + UI
 │   ├── Platform/             # Infraestructura transversal
 │   │   ├── Env/              # Env (Node), EnvCloudflare, EnvShared
 │   │   ├── Database/         # getDb (Neon + Drizzle)
@@ -97,7 +106,43 @@ bun run architecture:check
 El script `scripts/check-architecture.mjs` recorre `src/Features` y falla si
 `Domain`, `UseCases` o `UI` importan algo prohibido.
 
-## Features: cuándo usar puertos
+## Facade singleton
+
+Cada feature expone **una clase facade singleton** con métodos flecha. Las
+rutas, páginas y componentes consumen la instancia, no los adaptadores:
+
+```ts
+// src/Features/Support/index.ts
+export class SupportFacade {
+  static readonly instance = new SupportFacade();
+
+  private conversations = (env: ServerEnv) => createConversationRepository(env);
+
+  open = (env: ServerEnv, input: OpenInput) =>
+    openConversation({ conversations: this.conversations(env) }, input);
+}
+
+export const support = SupportFacade.instance;
+```
+
+```ts
+// src/pages/api/public/conversations/index.ts
+const conversation = await support.open(c.env, { ownerId, externalId });
+```
+
+Reglas de la facade:
+
+- **Arrow functions** en los métodos: se pueden desestructurar o pasar como
+  callback sin perder `this`.
+- **Sin estado de request**: los adaptadores se construyen por llamada a partir
+  del `env`; el singleton solo aporta una API estable.
+- `Domain` y `UseCases` **no** importan la facade ni adaptadores.
+- El webhook de Telegram importa `Dispatch` directamente porque el alias de
+  Vite debe poder sustituirlo por `DispatchCloudflare` en Workers.
+- Excepción de nombres en páginas: si una página usa `const projects = ...`,
+  no puede llamarse igual que la facade; usa `projectList`, `hookList`, etc.
+
+## Features: capas opcionales
 
 - **Support, Assistant, Knowledge y Tools** tienen fronteras reales (IA, canal,
   persistencia, filesystem). Usan puertos + adaptadores y se prueban con dobles
@@ -105,15 +150,16 @@ El script `scripts/check-architecture.mjs` recorre `src/Features` y falla si
 - **Projects, Dashboard, CRM y Activity** son CRUD simples. Usan un único módulo
   de servicio dentro de su feature; si crecen (nuevos canales, reglas,
   integraciones), se dividen en `Domain`/`UseCases`/`Adapters` sin cambiar la
-  API pública.
+  facade.
+- **Webhooks** solo necesita adaptadores (HMAC + almacén) y UI.
 - **Tools** ya era un registry Open/Closed: cada herramienta es un módulo en
-  `src/Features/Tools/definitions/` y se registra sin tocar rutas ni frontend.
+  `src/Features/Tools/Definitions/` y se registra sin tocar rutas ni frontend.
 
 ## Flujos principales
 
 ```text
 [SupportChat.vue] ──POST /api/public/conversations/:id/messages──►
-  Features/Support/index.ts
+  support.handleVisitorMessage (facade singleton)
     └─ PostVisitorMessage (UseCase)
          ├─ ConversationRepository (puerto) ─► Drizzle/Neon
          └─ SupportAssistant (puerto) ───────► IA + Knowledge
@@ -124,7 +170,7 @@ El script `scripts/check-architecture.mjs` recorre `src/Features` y falla si
          └─ IngestTelegramMessage (UseCase) ─► mismos puertos
 
 [AssistantChat.vue] ──POST /api/assistant──►
-  Features/Assistant/index.ts
+  assistant.run (facade singleton)
     └─ RunAssistant (UseCase)
          ├─ AssistantAi (puerto) ───────────► Radium/OpenAI/...
          ├─ AssistantKnowledge (puerto) ────► Features/Knowledge
@@ -159,13 +205,16 @@ El script `scripts/check-architecture.mjs` recorre `src/Features` y falla si
 ## Añadir una feature
 
 1. Crea `src/Features/MiFeature/`.
-2. Empieza por `Domain` (tipos y reglas) y `UseCases` (puertos).
-3. Implementa `Adapters` para Drizzle/IA/canal.
-4. Añade `UI` solo si la feature tiene islas propias.
-5. Crea `index.ts` como composition root.
-6. Añade tests de casos de uso con dobles en memoria.
-7. Ejecuta `bun run check`, `bun test`, `bun run architecture:check` y
+2. Añade **solo las capas que necesites**: `Domain`/`UseCases` si hay reglas;
+   `Adapters` si hay infraestructura; `UI` si tiene islas propias.
+3. Crea `index.ts` con una **facade singleton** de métodos flecha.
+4. Añade un `README.md` con las capas presentes y la API de la facade.
+5. Añade tests de casos de uso con dobles en memoria.
+6. Ejecuta `bun run check`, `bun test`, `bun run architecture:check` y
    `bun run build:worker`.
+
+No fuerces las cuatro capas: una feature CRUD puede ser un único servicio con
+facade, como `Projects`, `Dashboard`, `CRM` o `Activity`.
 
 ## Setup y despliegue
 

@@ -5,10 +5,24 @@ import type {
   ConversationSummary,
 } from "./Domain/Conversation";
 import type { ChannelSender, ConversationRepository } from "./Domain/Ports";
-import { parseSupportAgentEmails } from "./Domain/SupportAgentPolicy";
+import {
+  isSupportAgentEmail,
+  parseSupportAgentEmails,
+} from "./Domain/SupportAgentPolicy";
 import { createSupportAssistant } from "./Adapters/Assistant/AiSupportAssistant";
 import { createConversationRepository } from "./Adapters/Persistence/DrizzleConversationRepository";
+import {
+  isTelegramConfigured,
+  sendTelegramText,
+  telegramLink,
+} from "./Adapters/Telegram/Channel";
 import { createTelegramChannelSender } from "./Adapters/Telegram/ChannelSender";
+import { telegramUpdatePayload } from "./Adapters/Telegram/Contract";
+import type { IncomingTelegramMessage } from "./Adapters/Telegram/Updates";
+import {
+  parseTelegramUpdates,
+  verifyTelegramSecret,
+} from "./Adapters/Telegram/Updates";
 import { applyTeamAction } from "./UseCases/ApplyTeamAction";
 import { authorizeSupportAgent } from "./UseCases/AuthorizeSupportAgent";
 import { escalateConversation } from "./UseCases/EscalateConversation";
@@ -39,146 +53,125 @@ export type { IngestTelegramMessageInput } from "./UseCases/IngestTelegramMessag
 export { RateLimitError } from "./Domain/Errors";
 export { TELEGRAM_HANDOFF_NOTICE } from "./Domain/TelegramMessages";
 export {
-  parseSupportAgentEmails,
-  isSupportAgentEmail,
-} from "./Domain/SupportAgentPolicy";
-export {
-  isTelegramConfigured,
-  sendTelegramText,
-  telegramLink,
-} from "./Adapters/Telegram/Channel";
-export {
   MAX_TELEGRAM_BODY_BYTES,
   MAX_TELEGRAM_UPDATES,
-  parseTelegramUpdates,
-  verifyTelegramSecret,
 } from "./Adapters/Telegram/Updates";
-export { telegramUpdatePayload } from "./Adapters/Telegram/Contract";
 
 /**
- * Composition root de la feature `Support`.
+ * Facade singleton de la feature `Support`.
  *
- * Une los puertos con los adaptadores reales (Drizzle, IA, Telegram) y expone
- * operaciones con la firma que consumen las rutas Astro/Hono. Los casos de uso
- * siguen siendo independientes y testables con dobles.
+ * Los métodos son **arrow functions** para que se puedan pasar como callback o
+ * desestructurar sin perder `this`. La facade no guarda estado de request: los
+ * adaptadores se construyen por llamada a partir del `env`.
+ *
+ * El despacho al `TelegramAgent` no vive aquí a propósito: el webhook importa
+ * `Adapters/Telegram/Dispatch` directamente para que el alias de Vite pueda
+ * sustituirlo por `DispatchCloudflare` en el build de Workers.
  */
-function deps(env: ServerEnv): {
-  conversations: ConversationRepository;
-  assistant: ReturnType<typeof createSupportAssistant>;
-} {
-  return {
-    conversations: createConversationRepository(env),
-    assistant: createSupportAssistant(env),
-  };
-}
+export class SupportFacade {
+  static readonly instance = new SupportFacade();
 
-function sender(env: ServerEnv): ChannelSender {
-  return createTelegramChannelSender(env);
-}
+  private conversations = (env: ServerEnv): ConversationRepository =>
+    createConversationRepository(env);
 
-export function openPublicConversation(
-  env: ServerEnv,
-  input: Parameters<typeof openConversation>[1],
-) {
-  return openConversation(
-    { conversations: createConversationRepository(env) },
-    input,
-  );
-}
+  private assistant = (env: ServerEnv) => createSupportAssistant(env);
 
-export function readPublicConversation(env: ServerEnv, id: string) {
-  return readConversation(
-    { conversations: createConversationRepository(env) },
-    id,
-  );
-}
+  private sender = (env: ServerEnv): ChannelSender =>
+    createTelegramChannelSender(env);
 
-export function handleVisitorMessage(
-  env: ServerEnv,
-  input: Parameters<typeof postVisitorMessage>[1],
-) {
-  return postVisitorMessage(deps(env), input);
-}
-
-export function handleTelegramMessage(
-  env: ServerEnv,
-  input: Parameters<typeof ingestTelegramMessage>[1],
-) {
-  return ingestTelegramMessage(deps(env), input);
-}
-
-export function requestPublicHandoff(
-  env: ServerEnv,
-  input: Parameters<typeof requestHandoff>[1],
-) {
-  return requestHandoff(
-    { conversations: createConversationRepository(env) },
-    input,
-  );
-}
-
-export function escalate(
-  env: ServerEnv,
-  record: ConversationRecord,
-  reason: string,
-) {
-  return escalateConversation(
-    { conversations: createConversationRepository(env) },
-    record,
-    reason,
-  );
-}
-
-export function resolveSupportOwnerId(env: ServerEnv) {
-  return resolveSupportOwner({
-    conversations: createConversationRepository(env),
+  private deps = (env: ServerEnv) => ({
+    conversations: this.conversations(env),
+    assistant: this.assistant(env),
   });
+
+  open = (env: ServerEnv, input: Parameters<typeof openConversation>[1]) =>
+    openConversation({ conversations: this.conversations(env) }, input);
+
+  read = (env: ServerEnv, id: string) =>
+    readConversation({ conversations: this.conversations(env) }, id);
+
+  handleVisitorMessage = (
+    env: ServerEnv,
+    input: Parameters<typeof postVisitorMessage>[1],
+  ) => postVisitorMessage(this.deps(env), input);
+
+  handleTelegramMessage = (
+    env: ServerEnv,
+    input: Parameters<typeof ingestTelegramMessage>[1],
+  ) => ingestTelegramMessage(this.deps(env), input);
+
+  requestHandoff = (
+    env: ServerEnv,
+    input: Parameters<typeof requestHandoff>[1],
+  ) => requestHandoff({ conversations: this.conversations(env) }, input);
+
+  escalate = (env: ServerEnv, record: ConversationRecord, reason: string) =>
+    escalateConversation(
+      { conversations: this.conversations(env) },
+      record,
+      reason,
+    );
+
+  resolveOwner = (env: ServerEnv) =>
+    resolveSupportOwner({ conversations: this.conversations(env) });
+
+  isAgent = (
+    env: ServerEnv,
+    user: { id: string; email: string },
+  ): Promise<boolean> =>
+    authorizeSupportAgent(
+      { conversations: this.conversations(env) },
+      {
+        user,
+        allowEmails: parseSupportAgentEmails(env.SUPPORT_AGENT_EMAILS),
+      },
+    );
+
+  listTeam = (
+    env: ServerEnv,
+    ownerId: string,
+    status?: ConversationStatus | "all",
+  ): Promise<ConversationSummary[]> =>
+    listTeamConversations(
+      { conversations: this.conversations(env) },
+      ownerId,
+      status,
+    );
+
+  getTeam = (env: ServerEnv, input: { ownerId: string; id: string }) =>
+    getTeamConversation({ conversations: this.conversations(env) }, input);
+
+  applyTeamAction = (
+    env: ServerEnv,
+    input: Parameters<typeof applyTeamAction>[1],
+  ) =>
+    applyTeamAction(
+      {
+        conversations: this.conversations(env),
+        sender: this.sender(env),
+      },
+      input,
+    );
+
+  isTelegramConfigured = (env: ServerEnv) => isTelegramConfigured(env);
+
+  telegramLink = (env: ServerEnv) => telegramLink(env);
+
+  sendTelegram = (env: ServerEnv, chatId: string, text: string) =>
+    sendTelegramText(env, chatId, text);
+
+  parseUpdates = (payload: unknown) => parseTelegramUpdates(payload);
+
+  verifyWebhook = (env: ServerEnv, header: string | null) =>
+    verifyTelegramSecret(env, header);
+
+  updatePayload = (
+    message: IncomingTelegramMessage,
+    input: Parameters<typeof telegramUpdatePayload>[1],
+  ) => telegramUpdatePayload(message, input);
 }
 
-export async function isSupportAgent(
-  env: ServerEnv,
-  user: { id: string; email: string },
-): Promise<boolean> {
-  return authorizeSupportAgent(
-    { conversations: createConversationRepository(env) },
-    {
-      user,
-      allowEmails: parseSupportAgentEmails(env.SUPPORT_AGENT_EMAILS),
-    },
-  );
-}
+/** Instancia única que consumen las rutas y páginas. */
+export const support = SupportFacade.instance;
 
-export function listTeamConversationsFor(
-  env: ServerEnv,
-  ownerId: string,
-  status?: ConversationStatus | "all",
-): Promise<ConversationSummary[]> {
-  return listTeamConversations(
-    { conversations: createConversationRepository(env) },
-    ownerId,
-    status,
-  );
-}
-
-export function getTeamConversationFor(
-  env: ServerEnv,
-  input: { ownerId: string; id: string },
-) {
-  return getTeamConversation(
-    { conversations: createConversationRepository(env) },
-    input,
-  );
-}
-
-export function applyTeamActionFor(
-  env: ServerEnv,
-  input: Parameters<typeof applyTeamAction>[1],
-) {
-  return applyTeamAction(
-    {
-      conversations: createConversationRepository(env),
-      sender: sender(env),
-    },
-    input,
-  );
-}
+export { isSupportAgentEmail, parseSupportAgentEmails };

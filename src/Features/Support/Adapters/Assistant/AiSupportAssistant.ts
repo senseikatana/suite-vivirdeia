@@ -1,6 +1,6 @@
 import { createAIClient } from "@workers/lib/ai";
 import type { Locale } from "@/i18n";
-import { knowledgeToPrompt, retrieveKnowledgeFor } from "@/Features/Knowledge";
+import { knowledge } from "@/Features/Knowledge";
 import type { ServerEnv } from "@/Platform/Env/Env";
 import { looksUncertain } from "../../Domain/HandoffRules";
 import type {
@@ -83,7 +83,7 @@ export class AiSupportAssistant implements SupportAssistant {
     const lastUser = [...history].reverse().find((m) => m.role === "user");
     if (!lastUser) throw new Error("Falta un mensaje del usuario.");
 
-    const knowledge = await retrieveKnowledgeFor(
+    const context = await knowledge.retrieve(
       this.env,
       input.ownerId,
       lastUser.content,
@@ -99,7 +99,7 @@ export class AiSupportAssistant implements SupportAssistant {
           content: buildSupportPrompt(
             input.locale ?? "es",
             input.brand ?? "el equipo",
-            knowledge.length ? knowledgeToPrompt(knowledge) : "",
+            context.length ? knowledge.toPrompt(context) : "",
           ),
         },
         ...history,
@@ -110,7 +110,7 @@ export class AiSupportAssistant implements SupportAssistant {
     const reply = res.text.trim();
     return {
       reply,
-      docs: knowledge.map((doc) => ({ title: doc.title, score: doc.score })),
+      docs: context.map((doc) => ({ title: doc.title, score: doc.score })),
       uncertain: looksUncertain(reply),
     };
   }

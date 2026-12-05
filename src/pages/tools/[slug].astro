@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import Wizard from "@/Features/Tools/UI/Wizard.vue";
-import { getTool, listToolDefinitions } from "@/Features/Tools";
+import { tools } from "@/Features/Tools";
 import { translateTool, translateTools } from "@/i18n/tools";
 import {
   createTranslator,
@@ -15,7 +15,7 @@ const t = createTranslator(locale);
 const lp = (path: string) => localizePath(locale, path);
 
 const { slug } = Astro.params;
-const tool = slug ? getTool(slug) : undefined;
+const tool = slug ? tools.get(slug) : undefined;
 
 if (!tool) {
   return Astro.redirect(lp("/tools/catalog"));
@@ -25,7 +25,7 @@ const definition = translateTool(tool, locale);
 // Metadata pública: serializable para la isla.
 const publicDefinition = definition;
 
-const related = translateTools(listToolDefinitions(), locale)
+const related = translateTools(tools.definitions(), locale)
   .filter(
     (item) =>
       item.category === definition.category && item.slug !== definition.slug,

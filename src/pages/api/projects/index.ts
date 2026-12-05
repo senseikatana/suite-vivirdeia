@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { APIRoute } from "astro";
 import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
-import { listProjects } from "@/Features/Projects/ProjectsService";
+import { projects } from "@/Features/Projects";
 
 function createApp(locals: App.Locals) {
   const app = new Hono<{ Bindings: ServerEnv }>();
@@ -17,7 +17,7 @@ function createApp(locals: App.Locals) {
       : 50;
 
     return c.json({
-      projects: await listProjects(c.env, userId, { toolSlug, limit }),
+      projects: await projects.list(c.env, userId, { toolSlug, limit }),
     });
   });
 

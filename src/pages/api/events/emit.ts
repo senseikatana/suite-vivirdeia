@@ -2,11 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
 import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
-import { SIGNATURE_HEADER, sign } from "@/Features/Webhooks/Adapters/Hmac";
-import {
-  activeWebhooksWithSecrets,
-  markWebhookStatus,
-} from "@/Features/Webhooks/Adapters/WebhookStore";
+import { SIGNATURE_HEADER, webhooks } from "@/Features/Webhooks";
 
 const BodySchema = z.object({
   event: z.string().min(1).max(100),
@@ -36,7 +32,7 @@ function createApp(locals: App.Locals) {
     }
 
     try {
-      const hooks = await activeWebhooksWithSecrets(c.env, userId);
+      const hooks = await webhooks.activeWithSecrets(c.env, userId);
       if (hooks.length === 0) {
         return c.json({ delivered: 0, failed: 0, results: [] });
       }
@@ -51,7 +47,7 @@ function createApp(locals: App.Locals) {
       // Resiliencia: un receptor caído no impide entregar al resto.
       const settled = await Promise.allSettled(
         hooks.map(async (hook) => {
-          const signature = await sign(body, hook.secret);
+          const signature = await webhooks.sign(body, hook.secret);
           try {
             const res = await fetch(hook.url, {
               method: "POST",
@@ -64,7 +60,7 @@ function createApp(locals: App.Locals) {
               signal: AbortSignal.timeout(8000),
             });
 
-            await markWebhookStatus(
+            await webhooks.markStatus(
               c.env,
               userId,
               hook.id,
@@ -74,9 +70,9 @@ function createApp(locals: App.Locals) {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             return { id: hook.id, url: hook.url, status: res.status };
           } catch (err) {
-            await markWebhookStatus(c.env, userId, hook.id, "error").catch(
-              () => undefined,
-            );
+            await webhooks
+              .markStatus(c.env, userId, hook.id, "error")
+              .catch(() => undefined);
             throw err;
           }
         }),

@@ -2,20 +2,23 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { createTranslator, defaultLocale, localizePath } from "@/i18n";
 import { translateTool } from "@/i18n/tools";
-import { listToolDefinitions } from "@/Features/Tools";
+import { tools } from "@/Features/Tools";
 
 const locale = Astro.locals.locale ?? defaultLocale;
 const t = createTranslator(locale);
 const lp = (path: string) => localizePath(locale, path);
 
-const tools = listToolDefinitions().map((tool) => ({
+const toolList = tools.definitions().map((tool) => ({
   ...translateTool(tool, locale),
   output: tool.output,
 }));
-const grouped = tools.reduce<Record<string, typeof tools>>((acc, tool) => {
-  (acc[tool.category] ??= []).push(tool);
-  return acc;
-}, {});
+const grouped = toolList.reduce<Record<string, typeof toolList>>(
+  (acc, tool) => {
+    (acc[tool.category] ??= []).push(tool);
+    return acc;
+  },
+  {},
+);
 ---
 
 <BaseLayout title={t("catalog.title")} active="/tools/catalog">
@@ -28,7 +31,7 @@ const grouped = tools.reduce<Record<string, typeof tools>>((acc, tool) => {
         {t("catalog.heading")}
       </h1>
       <p class="max-w-2xl text-sm text-muted-foreground">
-        {t("catalog.intro", { count: tools.length })}
+        {t("catalog.intro", { count: toolList.length })}
       </p>
     </header>
 

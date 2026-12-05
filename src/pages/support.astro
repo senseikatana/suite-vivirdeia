@@ -2,7 +2,7 @@
 import PublicLayout from "@/layouts/PublicLayout.astro";
 import SupportChat from "@/Features/Support/UI/SupportChat.vue";
 import { getEnv } from "@/Platform/Env/Env";
-import { telegramLink } from "@/Features/Support";
+import { support } from "@/Features/Support";
 import { createTranslator, defaultLocale, getMessages } from "@/i18n";
 
 const locale = Astro.locals.locale ?? defaultLocale;
@@ -10,7 +10,7 @@ const t = createTranslator(locale);
 const brand = t("brand");
 
 const env = getEnv(Astro.locals);
-const telegram = telegramLink(env);
+const telegram = support.telegramLink(env);
 ---
 
 <PublicLayout title={t("support.pageTitle")}>

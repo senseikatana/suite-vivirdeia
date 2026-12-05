@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
 import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
-import { createProject } from "@/Features/Projects/ProjectsService";
+import { projects } from "@/Features/Projects";
 
 const MessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
@@ -48,7 +48,7 @@ function createApp(locals: App.Locals) {
       );
     }
 
-    const project = await createProject(c.env, userId, {
+    const project = await projects.create(c.env, userId, {
       toolSlug: "assistant",
       toolTitle: "Asistente IA",
       title:

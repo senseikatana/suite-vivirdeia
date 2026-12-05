@@ -8,7 +8,7 @@ import NavIcon from "@/components/NavIcon.astro";
 import SidebarScript from "@/components/SidebarScript.astro";
 import ThemeMenu from "@/components/ThemeMenu.astro";
 import ThemeScript from "@/components/ThemeScript.astro";
-import { listToolDefinitions } from "@/Features/Tools";
+import { tools } from "@/Features/Tools";
 import { translateCategory, translateTools } from "@/i18n/tools";
 import {
   createTranslator,
@@ -35,13 +35,16 @@ const { pathname: currentPathName } = stripLocale(Astro.url.pathname);
 const languagePath = `${currentPathName}${Astro.url.search}`;
 
 const user = Astro.locals.user;
-const tools = translateTools(listToolDefinitions(), locale);
+const toolList = translateTools(tools.definitions(), locale);
 
 /** Agrupa el catálogo por categoría preservando el orden del registry. */
-const grouped = tools.reduce<Record<string, typeof tools>>((acc, tool) => {
-  (acc[tool.category] ??= []).push(tool);
-  return acc;
-}, {});
+const grouped = toolList.reduce<Record<string, typeof toolList>>(
+  (acc, tool) => {
+    (acc[tool.category] ??= []).push(tool);
+    return acc;
+  },
+  {},
+);
 
 const mainNav = [
   { href: "/", label: t("nav.dashboard"), icon: "dashboard" },

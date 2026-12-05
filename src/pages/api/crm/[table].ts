@@ -2,14 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { APIRoute } from "astro";
 import { getEnv, type ServerEnv } from "@/Platform/Env/Env";
-import {
-  CrmError,
-  createCrm,
-  deleteCrm,
-  isCrmTable,
-  listCrm,
-  updateCrm,
-} from "@/Features/CRM/CrmService";
+import { CrmError, crm } from "@/Features/CRM";
 
 const BodySchema = z.record(z.string(), z.unknown());
 
@@ -21,13 +14,13 @@ function createApp(locals: App.Locals) {
     if (!userId) return c.json({ error: "Unauthorized" }, 401);
 
     const table = c.req.param("table");
-    if (!isCrmTable(table)) {
+    if (!crm.isTable(table)) {
       return c.json({ error: `Tabla CRM desconocida: ${table}` }, 404);
     }
 
     try {
       if (c.req.method === "GET") {
-        return c.json({ rows: await listCrm(c.env, userId, table) });
+        return c.json({ rows: await crm.list(c.env, userId, table) });
       }
 
       let raw: unknown;
@@ -50,13 +43,13 @@ function createApp(locals: App.Locals) {
       switch (c.req.method) {
         case "POST":
           return c.json(
-            { row: await createCrm(c.env, userId, table, data) },
+            { row: await crm.create(c.env, userId, table, data) },
             201,
           );
         case "PATCH":
-          return c.json({ row: await updateCrm(c.env, userId, table, data) });
+          return c.json({ row: await crm.update(c.env, userId, table, data) });
         case "DELETE":
-          return c.json(await deleteCrm(c.env, userId, table, data));
+          return c.json(await crm.remove(c.env, userId, table, data));
         default:
           return c.json({ error: "Método no permitido" }, 405);
       }
