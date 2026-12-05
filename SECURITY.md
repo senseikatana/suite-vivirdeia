@@ -226,10 +226,10 @@ gitleaks detect --redact --config .gitleaks.toml --source .
 
 Ambos ficheros **no contienen secretos**: solo excluyen falsos positivos
 justificados. `.gitguardian.yaml` ignora por ruta el placeholder de
-`wiki/03-variables-de-entorno.md` y el vector de `workers/test/crypto.test.ts`.
-`.gitleaks.toml` añade además el placeholder histórico
-`workers/.dev.vars.example` (valor tipo “cambia…bytes”, nunca fue una credencial
-real). Las exclusiones deben ser **específicas** (una ruta y un motivo); no
+`wiki/03-variables-de-entorno.md`, el vector de `workers/test/crypto.test.ts` y
+la plantilla histórica `workers/.dev.vars.example` (valor tipo “cambia…bytes”,
+nunca fue una credencial real). `.gitleaks.toml` usa la misma allowlist. Las
+exclusiones deben ser **específicas** (una ruta y un motivo); no
 añadas patrones amplios ni desactives detectores para "hacer pasar" un escaneo.
 Si un hallazgo es real, rota el secreto y elimínalo del historial; no lo
 silencies.

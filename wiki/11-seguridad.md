@@ -108,7 +108,7 @@ positivos conocidos están excluidos por ruta y con justificación en
 el placeholder de [`03-variables-de-entorno.md`](./03-variables-de-entorno.md),
 el vector de prueba en `workers/test/crypto.test.ts` y el antiguo
 `workers/.dev.vars.example` (valor tipo “cambia…bytes”, no era una credencial
-real).
+real; el fichero ya no está en HEAD, pero sigue en el historial público).
 
 Herramientas instaladas en local: `pipx` + `ggshield` 1.57 y `gitleaks` (Go).
 Para autenticar `ggshield`, lo más simple es:

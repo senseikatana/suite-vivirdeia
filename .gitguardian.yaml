@@ -18,3 +18,8 @@ secret:
     # Vector de prueba del cifrado AES-256-GCM: un texto plano ficticio usado
     # para comprobar el roundtrip cifrar/descifrar. No es una API key válida.
     - "workers/test/crypto.test.ts"
+
+    # Plantilla histórica de `wrangler dev`: el valor de BETTER_AUTH_SECRET era
+    # un placeholder del tipo "cambia…bytes", no una credencial real. El
+    # fichero ya no existe en HEAD, pero sigue en el historial público.
+    - "workers/.dev.vars.example"
