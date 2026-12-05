@@ -8,7 +8,7 @@ const env = getEnv(Astro.locals);
 const user = Astro.locals.user;
 
 if (!user) {
-  return Astro.redirect("/login?next=%2Fsettings%2Fwebhooks");
+  return Astro.redirect("/login");
 }
 
 const webhooks = await listWebhooks(env, user.id);

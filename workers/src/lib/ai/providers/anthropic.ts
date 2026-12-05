@@ -35,6 +35,9 @@ export function createAnthropicDriver(env: ToolEnv): ProviderDriver {
           "content-type": "application/json",
           "x-api-key": env.ANTHROPIC_API_KEY!,
           "anthropic-version": "2023-06-01",
+          // Permite llamar a la API desde el navegador (SPA estática).
+          // En servidor es inocua; sin ella el CORS bloquea la petición.
+          "anthropic-dangerous-direct-browser-access": "true",
         },
         body: JSON.stringify({
           model,

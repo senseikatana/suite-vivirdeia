@@ -1,5 +1,10 @@
 /// <reference types="astro/client" />
 
+/** Bindings del Worker en Cloudflare (Astro v6+). */
+declare module "cloudflare:workers" {
+  export const env: Record<string, string | undefined>;
+}
+
 /** Variables de entorno cargadas desde `.env` (solo servidor salvo PUBLIC_). */
 interface ImportMetaEnv {
   /** URL pública del backend. En local es el propio origen SSR. */

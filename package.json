@@ -7,7 +7,10 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "deploy": "bun run build:static && bunx wrangler deploy",
+    "deploy": "bun run deploy:ssr",
+    "deploy:ssr": "bun run build:worker && rm -f dist-worker/server/.dev.vars && bunx wrangler deploy --config dist-worker/server/wrangler.json",
+    "deploy:static": "bun run build:static && bunx wrangler deploy",
+    "build:worker": "astro build --config astro.config.cloudflare.mjs",
     "deploy:surge": "rimraf dist-static/ && bun run build:static && surge dist-static/ suite.senseikatana.com",
     "build": "astro build",
     "build:static": "astro build --config astro.config.static.mjs && node scripts/static-fallback.mjs",
@@ -37,6 +40,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@astrojs/cloudflare": "^14.4.10",
     "@astrojs/node": "^11.1.15",
     "@eslint/js": "^10.0.1",
     "@tailwindcss/postcss": "^4.3.5",

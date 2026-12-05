@@ -4,7 +4,7 @@ Clon funcional (legítimo, para uso personal y demostración técnica) de una su
 SaaS de herramientas de IA para agencias. Stack propio, arquitectura limpia, sin
 marcas ni prompts propietarios de terceros.
 
-- **Frontend:** Astro 7 SSR (`@astrojs/node` en local) + View Transitions (`ClientRouter`) + islas Vue 3 + shadcn-vue / Tailwind v4.
+- **Frontend:** Astro 7 SSR (`@astrojs/node` en local, `@astrojs/cloudflare` en producción) + View Transitions (`ClientRouter`) + islas Vue 3 + shadcn-vue / Tailwind v4.
 - **Backend:** Cloudflare Workers + Hono. Auth (Better Auth), IA y base de datos.
 - **Base de datos:** Neon (Postgres serverless) vía Drizzle + driver HTTP.
 - **IA:** cliente modular (OpenAI / Groq / Anthropic / Ollama) por `AI_PROVIDER`.
@@ -38,21 +38,94 @@ Ver [`ARCHITECTURE.md`](./ARCHITECTURE.md) para el diseño completo y la guía d
 
 ## Comandos
 
-| Comando                        | Acción                                 |
-| :----------------------------- | :------------------------------------- |
-| `bun dev`                      | Frontend Astro en localhost:4321       |
-| `bun build`                    | Build SSR a `./dist` (adaptador Node)  |
-| `bun run build:static`         | Build 100% estático a `./dist-static`  |
-| `bun run preview:static`       | Sirve `dist-static/` en localhost:4322 |
-| `bun run deploy`               | Build estático + deploy a Cloudflare   |
-| `cd workers && bun run dev`    | Worker Hono en localhost:8787          |
-| `cd workers && bun run deploy` | Desplegar el Worker a Cloudflare       |
+| Comando                        | Acción                                      |
+| :----------------------------- | :------------------------------------------ |
+| `bun dev`                      | Astro SSR local (Node) en localhost:4321    |
+| `bun build`                    | Build SSR local a `./dist` (Neon/Ollama)    |
+| `bun run build:worker`         | Build SSR para Cloudflare a `./dist-worker` |
+| `bun run deploy`               | Build Worker + deploy a producción          |
+| `bun run deploy:static`        | Build SPA estática + deploy (alternativa)   |
+| `bun run build:static`         | Build 100% estático a `./dist-static`       |
+| `bun run preview:static`       | Sirve `dist-static/` en localhost:4322      |
+| `cd workers && bun run dev`    | Worker Hono aislado en localhost:8787       |
+| `cd workers && bun run deploy` | Despliega el Worker Hono a Cloudflare       |
 
-## Modo estático (sin servidor)
+## Despliegue en Cloudflare (SSR + Neon)
+
+Producción es SSR real con `astro.config.cloudflare.mjs` y
+`@astrojs/cloudflare`. La app corre en el Worker `suite-vivirdeia`, enlazado a
+`https://suite.senseikatana.com`, y usa Neon para auth (Better Auth), CRM y
+proyectos.
+
+### Secretos del Worker (una sola vez)
+
+```bash
+bunx wrangler secret put DATABASE_URL        # cadena pooled de Neon
+bunx wrangler secret put BETTER_AUTH_SECRET
+bunx wrangler secret put SECRETS_KEY
+bunx wrangler secret put BETTER_AUTH_URL     # https://suite.senseikatana.com
+bunx wrangler secret put APP_ORIGIN          # https://suite.senseikatana.com
+```
+
+Los secretos persisten por nombre de Worker entre deploys. No se declaran en
+`wrangler.ssr.jsonc`.
+
+### Deploy
+
+```bash
+bun run deploy
+```
+
+- Compila a `dist-worker/` y ejecuta
+  `wrangler deploy --config dist-worker/server/wrangler.json`.
+- Los secretos **no** se incrustan en el bundle: en Workers `getEnv` lee el
+  binding `env` de `cloudflare:workers` (alias de Vite en
+  `astro.config.cloudflare.mjs`); en local lee `process.env` (Bun carga
+  `.env`). El build fija `envDir` a `.env-empty` para que Vite no cargue `.env`.
+- `deploy:ssr` elimina el `dist-worker/server/.dev.vars` que genera el adaptador
+  antes de subir el Worker.
+- `workers_dev: false`: la única URL pública es el dominio.
+- Cabeceras de seguridad en el middleware (`X-Frame-Options`, `nosniff`,
+  `Referrer-Policy`, `Permissions-Policy`, HSTS) y caché inmutable para
+  `/_astro/*` en `public/_headers`.
+- Las rutas protegidas redirigen a `/login` **sin** `?next=`.
+
+### IA en producción
+
+El Worker no puede alcanzar un Ollama en `localhost`. Para que el asistente y
+las herramientas funcionen en el dominio, configura un proveedor en la nube:
+
+```bash
+bunx wrangler secret put AI_PROVIDER          # openai | groq | anthropic
+bunx wrangler secret put OPENAI_API_KEY       # la del proveedor elegido
+```
+
+Sin esos secretos la app funciona, pero las llamadas a IA fallan con un error
+de red. En local se sigue usando Ollama según `.env`.
+
+### Dominio y DNS
+
+El dominio se enlaza **una sola vez** como custom domain y no se declara en
+`wrangler.ssr.jsonc` (declararlo falla si ya existe un registro DNS previo).
+
+1. En Cloudflare → `senseikatana.com` → **DNS → Records**, borra cualquier
+   registro `suite` (A/CNAME) que apunte a otro hosting.
+2. En **Workers & Pages → suite-vivirdeia → Settings → Domains & Routes**, añade
+   `suite.senseikatana.com` como custom domain.
+
+También por API:
+
+```bash
+curl -X PUT "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/workers/domains" \
+  -H "Authorization: Bearer <TOKEN con Workers y DNS>" \
+  -H "content-type: application/json" \
+  -d '{"environment":"production","hostname":"suite.senseikatana.com","service":"suite-vivirdeia","zone_id":"<ZONE_ID>","zone_name":"senseikatana.com"}'
+```
+
+## Modo estático (alternativa sin servidor)
 
 El build estático (`astro.config.static.mjs` + `static-src/`) publica la suite
-como SPA: no hay API ni base de datos. Sirve para Cloudflare Workers/Pages, Surge,
-Netlify o cualquier hosting de archivos.
+como SPA: no hay API ni base de datos. Sirve para cualquier hosting de archivos.
 
 - **Auth local:** crear cuenta en `/register`. Usuarios y sesión viven en
   `localStorage` (hash SHA-256 con sal). No es seguridad real: cualquiera con
@@ -71,35 +144,13 @@ Netlify o cualquier hosting de archivos.
 - **Contexto:** `AGENTS.md`, `README.md` y `ARCHITECTURE.md` se incrustan en el
   bundle con `?raw`; el asistente los lee sin `node:fs`.
 
-### Cloudflare Workers (recomendado)
-
-`wrangler.jsonc` sirve `dist-static/` como assets con fallback SPA
-(`not_found_handling: "single-page-application"`).
-
 ```bash
-bun run deploy          # build + wrangler deploy
+bun run deploy:static    # build + wrangler deploy (sustituye el Worker SSR)
 ```
 
-El Worker se publica en `https://suite.senseikatana.com` (con `workers_dev:
-false` no hay URL `*.workers.dev`). El dominio se enlaza **una sola vez** como
-custom domain y no se declara en `wrangler.jsonc` (si se declara, cada deploy
-falla mientras exista un registro DNS previo).
-
-Para enlazarlo:
-
-1. En Cloudflare → `senseikatana.com` → **DNS → Records**, borra cualquier
-   registro de `suite` (A/CNAME) que apunte a otro hosting (p. ej. Surge).
-2. En **Workers & Pages → suite-vivirdeia → Settings → Domains & Routes**,
-   añade `suite.senseikatana.com` como custom domain.
-
-También se puede hacer por API:
-
-```bash
-curl -X PUT "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/workers/domains" \
-  -H "Authorization: Bearer <TOKEN con Workers y DNS>" \
-  -H "content-type: application/json" \
-  -d '{"environment":"production","hostname":"suite.senseikatana.com","service":"suite-vivirdeia","zone_id":"<ZONE_ID>","zone_name":"senseikatana.com"}'
-```
+> Desplegar el modo estático sobre el mismo Worker reemplaza el SSR: la auth
+> pasa a `localStorage` y los datos de Neon dejan de ser accesibles. Para volver
+> al SSR, ejecuta `bun run deploy`.
 
 ### Surge
 
@@ -108,6 +159,3 @@ bun run deploy:surge    # build + surge dist-static/ suite.senseikatana.com
 ```
 
 Surge usa `200.html` como fallback de SPA; el script de build lo genera.
-
-> Los datos de la versión SSR (Neon, localhost:4321) **no** se migran al modo
-> estático: son cuentas y almacenes distintos. La cuenta antigua sigue en Neon.

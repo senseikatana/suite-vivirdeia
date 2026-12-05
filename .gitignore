@@ -1,9 +1,11 @@
 node_modules/
 dist/
 dist-static/
+dist-worker/
 docs/
 
 .astro/
+.wrangler/
 .cline/
 .vscode/
 

@@ -8,7 +8,7 @@ const env = getEnv(Astro.locals);
 const user = Astro.locals.user;
 
 if (!user) {
-  return Astro.redirect("/login?next=%2Fassistant");
+  return Astro.redirect("/login");
 }
 
 const project = await getProjectContext();

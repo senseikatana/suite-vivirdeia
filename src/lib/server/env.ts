@@ -1,46 +1,23 @@
-import type { ToolEnv } from "@workers/lib/types";
+import { buildServerEnv, type EnvRecord, type ServerEnv } from "./env-shared";
+
+export type { ServerEnv } from "./env-shared";
 
 /**
- * Entorno del servidor Astro.
+ * Entorno del servidor en desarrollo local (adaptador Node).
  *
- * En local lee `.env` vía `import.meta.env` (Vite). En Cloudflare Workers lee
- * los bindings de `locals.runtime.env`, que tienen prioridad. Así el mismo
- * código funciona en ambos runtimes sin ramas por proveedor.
+ * Bun carga `.env` en `process.env` al ejecutar `bun run dev` / `bun run
+ * build`; no se usa `import.meta.env` para no incrustar secretos en el bundle
+ * de producción (Cloudflare usa `env.cloudflare.ts` vía alias de Vite).
  */
-export interface ServerEnv extends ToolEnv {
-  DATABASE_URL: string;
-  BETTER_AUTH_SECRET: string;
-  BETTER_AUTH_URL: string;
-  APP_ORIGIN: string;
-  SECRETS_KEY: string;
+function nodeEnv(): EnvRecord {
+  try {
+    return typeof process !== "undefined" && process.env ? process.env : {};
+  } catch {
+    return {};
+  }
 }
 
-function runtimeEnv(locals?: App.Locals): Record<string, string | undefined> {
-  return locals?.runtime?.env ?? {};
-}
-
-export function getEnv(locals?: App.Locals): ServerEnv {
-  const runtime = runtimeEnv(locals);
-  const vite = import.meta.env;
-
-  return {
-    DATABASE_URL: runtime.DATABASE_URL ?? vite.DATABASE_URL ?? "",
-    BETTER_AUTH_SECRET:
-      runtime.BETTER_AUTH_SECRET ?? vite.BETTER_AUTH_SECRET ?? "",
-    BETTER_AUTH_URL: runtime.BETTER_AUTH_URL ?? vite.BETTER_AUTH_URL ?? "",
-    APP_ORIGIN: runtime.APP_ORIGIN ?? vite.APP_ORIGIN ?? "",
-    SECRETS_KEY: runtime.SECRETS_KEY ?? vite.SECRETS_KEY ?? "",
-
-    AI_PROVIDER: runtime.AI_PROVIDER ?? vite.AI_PROVIDER ?? "ollama",
-    OLLAMA_URL:
-      runtime.OLLAMA_URL ?? vite.OLLAMA_URL ?? "http://localhost:11434",
-    OLLAMA_MODEL:
-      runtime.OLLAMA_MODEL ?? vite.OLLAMA_MODEL ?? "qwen2.5-coder:7b",
-    OPENAI_API_KEY: runtime.OPENAI_API_KEY ?? vite.OPENAI_API_KEY,
-    OPENAI_MODEL: runtime.OPENAI_MODEL ?? vite.OPENAI_MODEL,
-    GROQ_API_KEY: runtime.GROQ_API_KEY ?? vite.GROQ_API_KEY,
-    GROQ_MODEL: runtime.GROQ_MODEL ?? vite.GROQ_MODEL,
-    ANTHROPIC_API_KEY: runtime.ANTHROPIC_API_KEY ?? vite.ANTHROPIC_API_KEY,
-    ANTHROPIC_MODEL: runtime.ANTHROPIC_MODEL ?? vite.ANTHROPIC_MODEL,
-  };
+export function getEnv(_locals?: App.Locals): ServerEnv {
+  const node = nodeEnv();
+  return buildServerEnv((name) => node[name]);
 }

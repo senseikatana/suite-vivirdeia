@@ -13,8 +13,20 @@ async function submit() {
   error.value = null;
 
   // Se lee en el cliente: durante el SSR `window` no existe.
+  // Solo se aceptan rutas internas: `//evil.com`, `/\evil.com` o URLs
+  // absolutas a otro origen se descartan.
   const next = new URLSearchParams(window.location.search).get("next");
-  const target = next && next.startsWith("/") ? next : "/";
+  let target = "/";
+  if (next) {
+    try {
+      const url = new URL(next, window.location.origin);
+      if (url.origin === window.location.origin) {
+        target = `${url.pathname}${url.search}${url.hash}`;
+      }
+    } catch {
+      /* next inválido: se queda en "/" */
+    }
+  }
 
   if (!form.email.trim() || !form.password) {
     error.value = "Introduce tu email y contraseña.";

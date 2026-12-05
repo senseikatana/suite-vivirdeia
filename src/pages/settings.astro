@@ -7,7 +7,7 @@ const env = getEnv(Astro.locals);
 const user = Astro.locals.user;
 
 if (!user) {
-  return Astro.redirect("/login?next=%2Fsettings");
+  return Astro.redirect("/login");
 }
 ---
 
