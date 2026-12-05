@@ -1,10 +1,20 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "suite-vivirdeia",
+  "main": "./src/worker-entry.ts",
   "compatibility_date": "2025-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
   "observability": {
     "enabled": true,
   },
+  // Una instancia de `TelegramAgent` por `chat_id`. La clase se exporta desde
+  // `src/worker-entry.ts`; el nombre debe coincidir exactamente.
+  "durable_objects": {
+    "bindings": [{ "name": "TELEGRAM_AGENT", "class_name": "TelegramAgent" }],
+  },
+  // `new_sqlite_classes` habilita el SQLite embebido del DO, que el Agent usa
+  // para la deduplicación durable y su cola. Nunca edites una migración ya
+  // aplicada: añade otra con un tag nuevo.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TelegramAgent"] }],
 }

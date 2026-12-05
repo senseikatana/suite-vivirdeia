@@ -48,8 +48,11 @@ despliegue, variables, base de datos, API, seguridad y Telegram paso a paso).
 - **`/team`**: bandeja interna (requiere sesión) para ver conversaciones web y
   de Telegram, filtrar por estado, atender, responder, cerrar y reabrir.
 - **Telegram Bot API**: webhook `POST /api/telegram` con verificación del
-  `X-Telegram-Bot-Api-Secret-Token`. Sin `TELEGRAM_BOT_TOKEN` el canal queda en
-  **modo solo-historial**: se guardan los mensajes pero no se envían respuestas.
+  `X-Telegram-Bot-Api-Secret-Token`. Cada chat se atiende con una instancia
+  durable de `TelegramAgent` (`Durable Object`): deduplicación persistente por
+  `update_id`, cola FIFO con reintentos y estado del chat. Sin
+  `TELEGRAM_BOT_TOKEN` el canal queda en **modo solo-historial**: se guardan los
+  mensajes pero no se envían respuestas.
 
 ### Variables de la ayuda (Worker)
 
@@ -67,6 +70,22 @@ bunx wrangler secret put TELEGRAM_PUBLIC_USERNAME --name suite-vivirdeia
 El detalle de cómo crear el bot con BotFather está en
 [`wiki/07-telegram-paso-a-paso.md`](./wiki/07-telegram-paso-a-paso.md).
 
+### Telegram durable (Durable Object)
+
+`wrangler.ssr.jsonc` declara el binding y la migración del Agent:
+
+```jsonc
+"durable_objects": {
+  "bindings": [{ "name": "TELEGRAM_AGENT", "class_name": "TelegramAgent" }],
+},
+"migrations": [{ "tag": "v1", "new_sqlite_classes": ["TelegramAgent"] }],
+```
+
+La clase se exporta desde `src/worker-entry.ts`, que envuelve el entrypoint SSR
+de Astro. `bun run deploy` aplica la migración la primera vez; no hace falta un
+comando aparte. El historial sigue en Neon (`conversation` /
+`conversation_message`); el DO guarda solo el cursor de updates y metadatos.
+
 ## Comandos
 
 ### Desarrollo
@@ -83,7 +102,7 @@ El detalle de cómo crear el bot con BotFather está en
 | Comando                | Acción                                              |
 | :--------------------- | :-------------------------------------------------- |
 | `bun run check`        | `astro check` (tipos en `.astro`, `.ts` y `.vue`).  |
-| `bun test`             | Tests con `bun test` (50 tests).                    |
+| `bun test`             | Tests con `bun test` (75 tests).                    |
 | `bun run lint`         | ESLint (0 errores esperados; 2 avisos de `v-html`). |
 | `bun run format`       | Prettier sobre todo el repo.                        |
 | `bun run build`        | Build SSR local (adaptador Node) a `./dist`.        |
@@ -201,6 +220,9 @@ bun run deploy
 
 - Compila a `dist-worker/` y ejecuta
   `wrangler deploy --config dist-worker/server/wrangler.json`.
+- El build incluye `durable_objects.bindings` y `migrations` de
+  `wrangler.ssr.jsonc`; el entry generado exporta `TelegramAgent`. El primer
+  deploy aplica la migración `v1` (`new_sqlite_classes`) sin pasos extra.
 - Los secretos **no** se incrustan en el bundle: en Workers `getEnv` lee el
   binding `env` de `cloudflare:workers` (alias de Vite en
   `astro.config.cloudflare.mjs`); en local lee `process.env` (Bun carga

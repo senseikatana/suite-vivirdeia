@@ -98,13 +98,87 @@ Si el bot pide persona o el asistente no sabe responder, la conversación pasa a
 
 ## 6. Cómo funciona por dentro
 
-- `POST /api/telegram` recibe una actualización (un mensaje por petición).
-- Valida `X-Telegram-Bot-Api-Secret-Token` contra `TELEGRAM_WEBHOOK_SECRET`.
-- Ignora comandos distintos de `/start`; `/start` se trata como un saludo.
-- Deduplica por `update_id` (Telegram reintenta si no recibe `200`).
-- Responde con `sendMessage` partiendo textos de más de 4 096 caracteres.
+1. `POST /api/telegram` valida `X-Telegram-Bot-Api-Secret-Token` contra
+   `TELEGRAM_WEBHOOK_SECRET` y parsea el update.
+2. Resuelve el dueño de la conversación (`SUPPORT_OWNER_EMAIL` o la cuenta más
+   antigua) y construye un payload con `owner_id` **de la resolución**, nunca
+   del body.
+3. Resuelve el **Agent por chat**:
 
-## 7. Limitaciones
+   ```ts
+   const agent = await getAgentByName(env.TELEGRAM_AGENT, `tg:${chatId}`);
+   await agent.ingest(payload);
+   ```
+
+4. `ingest()` deduplica por `update_id` en el SQLite del Durable Object y
+   encola el turno con `this.queue("processUpdate", payload, { retry })`.
+   Responde en cuanto el update queda persistido; el webhook devuelve `200`.
+5. `processUpdate()` ejecuta el asistente y guarda el turno en Neon
+   (`handleTelegramMessage`), y envía la respuesta con
+   `sendTelegramTextStrict` envuelto en `this.retry()` (solo red, `429` y
+   `5xx`).
+6. Si el envío o Neon fallan, la cola reintenta. Los reintentos son
+   idempotentes: si el mensaje del usuario ya está persistido se reanuda sin
+   duplicarlo, y si la respuesta ya existe solo se reenvía
+   (`planTelegramRetry`).
+
+### Qué guarda el Agent
+
+| Dato                               | Dónde     | Para qué                                            |
+| :--------------------------------- | :-------- | :-------------------------------------------------- |
+| `update_id` procesados             | DO SQLite | Deduplicación durable entre reinicios/deploys.      |
+| Intentos y estado del update       | DO SQLite | Diagnóstico y reintentos de la cola.                |
+| `chatId`, `ownerId`, contadores    | DO state  | Memoria del chat y handoff.                         |
+| Último mensaje (extracto) y fechas | DO state  | Diagnóstico rápido sin consultar Neon.              |
+| Historial y mensajes               | Neon      | Fuente de verdad compartida con `/support`/`/team`. |
+
+No se duplica el historial en el DO: `/team` responde desde Neon y una persona
+puede escribir en cualquier momento, así que dos copias se desincronizarían.
+
+### Binding y migración
+
+`wrangler.ssr.jsonc`:
+
+```jsonc
+"durable_objects": {
+  "bindings": [{ "name": "TELEGRAM_AGENT", "class_name": "TelegramAgent" }],
+},
+"migrations": [{ "tag": "v1", "new_sqlite_classes": ["TelegramAgent"] }],
+```
+
+`src/worker-entry.ts` envuelve el entrypoint SSR de Astro y exporta la clase;
+sin ese export, `wrangler` falla con _Namespace not found_. El entrypoint por
+defecto del adaptador no puede exportar clases extra, por eso se usa `main`.
+
+## 7. Probar en local
+
+- **`bun run dev`** (adaptador Node): no hay Durable Objects. El webhook usa el
+  camino de respaldo y procesa en línea, sin deduplicación durable. Sirve para
+  probar el flujo, no el Agent.
+- **Wrangler local** (Durable Objects reales):
+
+  ```bash
+  bun run build:worker
+  cp .env dist-worker/server/.dev.vars   # wrangler lee los secretos locales
+  bunx wrangler dev --config dist-worker/server/wrangler.json --local
+  ```
+
+  El build imprime `durable_objects` y `migrations` en
+  `dist-worker/server/wrangler.json`, y `grep TelegramAgent
+dist-worker/server/entry.mjs` confirma el export.
+
+- **Prueba de deduplicación sin Neon**: el `ingest()` del Agent solo toca su
+  SQLite. Un Worker mínimo que llame dos veces a
+  `getAgentByName(env.TELEGRAM_AGENT, "tg:42").ingest(...)` responde
+  `{accepted:true}` y luego `{accepted:false, reason:"duplicate"}`; el turno
+  encolado fallará después si no hay `DATABASE_URL`, lo que demuestra el
+  reintento de la cola.
+- **Tests unitarios**: `bun test` cubre parseo, verificación del secreto,
+  transiciones de estado, plan de reintentos y errores de envío. `bun test` no
+  puede instanciar Durable Objects (corre en Node), así que la integración del
+  DO se valida con `wrangler dev` o en producción.
+
+## 8. Limitaciones
 
 - Los mensajes se envían en **texto plano** (sin `parse_mode`): el Markdown del
   asistente se muestra tal cual. Es intencional para evitar errores `400` por
@@ -113,8 +187,18 @@ Si el bot pide persona o el asistente no sabe responder, la conversación pasa a
 - El bot solo recibe mensajes de usuarios que le hayan escrito (Telegram no
   permite iniciar conversaciones a bots).
 - No hay ventana de 24 h ni plantillas: puedes responder cuando quieras.
+- **Cola sin dead-letter**: tras 3 intentos el update sale de la cola. El
+  error queda en el estado del Agent (`lastError`) y en los logs; si el fallo
+  persiste, el visitante debe reenviar el mensaje.
+- **Deduplicación acotada**: se conservan los últimos 500 `update_id` por chat.
+  Cubre de sobra los reintentos de Telegram, pero no es un histórico eterno.
+- **Entrega at-least-once**: si la red se corta justo después de que Telegram
+  acepte un mensaje, un reintento podría duplicar el envío. Es el compromiso
+  habitual de la Bot API, que no acepta claves de idempotencia.
+- **Orden por chat**: la cola es FIFO dentro de cada chat. Un turno lento de IA
+  retrasa los mensajes siguientes de ese chat, no los de otros.
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 | Síntoma                                       | Causa / solución                                                                                            |
 | :-------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |

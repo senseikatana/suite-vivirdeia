@@ -22,7 +22,7 @@ Usa siempre el servidor en segundo plano (`--background`) y gestiónalo con
 
 ```bash
 bun run check     # astro check: 0 errores esperados
-bun test          # 50 tests
+bun test          # 75 tests
 bun run lint      # 0 errores; 2 avisos v-html son esperados
 ```
 

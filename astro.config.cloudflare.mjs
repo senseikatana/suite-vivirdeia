@@ -44,6 +44,18 @@ export default defineConfig({
             new URL("./src/lib/server/env.cloudflare.ts", import.meta.url),
           ),
         },
+        {
+          // En Workers el webhook despacha al Durable Object; en Node
+          // (`astro.config.mjs`) se usa el módulo por defecto, que procesa en
+          // línea. El contrato es el mismo.
+          find: /^@\/lib\/server\/telegram-dispatch$/,
+          replacement: fileURLToPath(
+            new URL(
+              "./src/lib/server/telegram-dispatch.cloudflare.ts",
+              import.meta.url,
+            ),
+          ),
+        },
       ],
       tsconfigPaths: true,
     },
