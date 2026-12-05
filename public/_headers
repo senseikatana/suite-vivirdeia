@@ -1,0 +1,13 @@
+# Cabeceras de seguridad para los assets estáticos (Cloudflare Workers).
+# `_headers` no se sirve como asset: Workers lo interpreta al desplegar.
+# Docs: https://developers.cloudflare.com/workers/static-assets/headers/
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+# Los assets con hash en el nombre son inmutables.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
