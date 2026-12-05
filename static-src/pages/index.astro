@@ -1,0 +1,35 @@
+---
+import StaticApp from "../components/StaticApp.vue";
+import ThemeScript from "@/components/ThemeScript.astro";
+import "../../src/styles/global.css";
+---
+
+<!doctype html>
+<html lang="es" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Suite de herramientas de IA, CRM y proyectos. Versión estática que funciona en tu navegador."
+    />
+    <title>Mi Suite</title>
+    <ThemeScript />
+    <style>
+      #boot {
+        display: grid;
+        min-height: 100vh;
+        place-items: center;
+        font-family: ui-monospace, monospace;
+        font-size: 12px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.6;
+      }
+    </style>
+  </head>
+  <body class="min-h-full antialiased">
+    <div id="boot">Cargando suite…</div>
+    <StaticApp client:only="vue" />
+  </body>
+</html>

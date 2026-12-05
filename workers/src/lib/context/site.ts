@@ -158,8 +158,20 @@ export function normalizeHttpUrl(value: string): URL {
   return parsed;
 }
 
+/**
+ * Función de transporte. En el servidor es `fetch`; en el navegador se puede
+ * pasar un wrapper que reintente vía proxy CORS.
+ */
+export type SiteFetcher = (
+  url: string,
+  init?: RequestInit,
+) => Promise<Response>;
+
 /** Descarga y resume una página. Nunca lanza: devuelve `{ ok:false, error }`. */
-export async function fetchSiteContext(rawUrl: string): Promise<SiteContext> {
+export async function fetchSiteContext(
+  rawUrl: string,
+  fetcher: SiteFetcher = fetch,
+): Promise<SiteContext> {
   const empty: SiteContext = {
     ok: false,
     url: rawUrl,
@@ -185,7 +197,7 @@ export async function fetchSiteContext(rawUrl: string): Promise<SiteContext> {
   const timer = setTimeout(() => controller.abort(), 9_000);
 
   try {
-    const res = await fetch(parsed.toString(), {
+    const res = await fetcher(parsed.toString(), {
       redirect: "follow",
       signal: controller.signal,
       headers: {
@@ -208,7 +220,8 @@ export async function fetchSiteContext(rawUrl: string): Promise<SiteContext> {
     }
 
     const raw = (await res.text()).slice(0, MAX_BYTES);
-    const finalUrl = res.url || parsed.toString();
+    // Se conserva la URL solicitada: con proxies CORS `res.url` sería el proxy.
+    const finalUrl = parsed.toString();
     const base = finalUrl;
 
     const withoutNoise = raw

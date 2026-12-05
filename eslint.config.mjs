@@ -7,6 +7,7 @@ export default tseslint.config(
   {
     ignores: [
       "dist/**",
+      "dist-static/**",
       "build/**",
       "node_modules/**",
       ".astro/**",

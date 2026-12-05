@@ -2,6 +2,7 @@
 import { ClientRouter } from "astro:transitions";
 import SignOutButton from "@/components/SignOutButton.vue";
 import ThemeToggle from "@/components/ThemeToggle.vue";
+import ThemeScript from "@/components/ThemeScript.astro";
 import { listToolDefinitions } from "@/lib/server/tools";
 import "../styles/global.css";
 
@@ -51,21 +52,7 @@ const isActive = (href: string) =>
     <meta name="description" content={description} />
     <title>{title} · Mi Suite</title>
     <ClientRouter />
-    <script is:inline>
-      (() => {
-        try {
-          const saved = localStorage.getItem("theme") || "system";
-          const dark =
-            saved === "dark" ||
-            (saved === "system" &&
-              window.matchMedia("(prefers-color-scheme: dark)").matches);
-          document.documentElement.classList.toggle("dark", dark);
-          document.documentElement.style.colorScheme = dark ? "dark" : "light";
-        } catch {
-          /* sin localStorage: se queda el tema por defecto */
-        }
-      })();
-    </script>
+    <ThemeScript />
   </head>
   <body class="min-h-full antialiased">
     <div class="flex min-h-screen">

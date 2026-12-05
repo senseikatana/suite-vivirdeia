@@ -1,0 +1,46 @@
+---
+/**
+ * Script de tema sin parpadeo.
+ *
+ * Se aplica antes del primer pintado y se reaplica en cada navegación de
+ * `ClientRouter` (`astro:after-swap` / `astro:page-load`): las View Transitions
+ * reemplazan el documento y la clase `.dark` del `<html>` se perdería.
+ * Debe ir en el `<head>` de todos los layouts.
+ */
+---
+
+<script is:inline>
+  (() => {
+    const KEY = "theme";
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+
+    const apply = () => {
+      try {
+        const saved = localStorage.getItem(KEY) || "system";
+        const dark = saved === "dark" || (saved === "system" && media.matches);
+        const root = document.documentElement;
+        root.classList.toggle("dark", dark);
+        root.style.colorScheme = dark ? "dark" : "light";
+      } catch {
+        /* sin localStorage: se queda el tema por defecto */
+      }
+    };
+
+    apply();
+
+    // Las View Transitions no reejecutan scripts: hay que reaplicar el tema
+    // después de cada swap para que la navegación no vuelva al modo claro.
+    if (!window.__suiteThemeBound) {
+      window.__suiteThemeBound = true;
+      document.addEventListener("astro:after-swap", apply);
+      document.addEventListener("astro:page-load", apply);
+      media.addEventListener("change", () => {
+        try {
+          if ((localStorage.getItem(KEY) || "system") === "system") apply();
+        } catch {
+          /* ignorar */
+        }
+      });
+    }
+  })();
+</script>
