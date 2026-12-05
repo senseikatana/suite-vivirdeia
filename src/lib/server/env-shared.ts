@@ -32,6 +32,7 @@ export function buildServerEnv(
     OLLAMA_MODEL: read("OLLAMA_MODEL") ?? "qwen2.5-coder:7b",
     OPENAI_API_KEY: read("OPENAI_API_KEY"),
     OPENAI_MODEL: read("OPENAI_MODEL"),
+    OPENAI_BASE_URL: read("OPENAI_BASE_URL"),
     GROQ_API_KEY: read("GROQ_API_KEY"),
     GROQ_MODEL: read("GROQ_MODEL"),
     ANTHROPIC_API_KEY: read("ANTHROPIC_API_KEY"),

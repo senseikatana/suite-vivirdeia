@@ -46,6 +46,8 @@ export interface AIEnv {
   AI_PROVIDER?: string;
   OPENAI_API_KEY?: string;
   OPENAI_MODEL?: string;
+  /** Base URL compatible con OpenAI (OpenAI, TokenHarbor, OpenRouter...). */
+  OPENAI_BASE_URL?: string;
   GROQ_API_KEY?: string;
   GROQ_MODEL?: string;
   ANTHROPIC_API_KEY?: string;

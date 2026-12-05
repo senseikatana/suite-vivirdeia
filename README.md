@@ -93,11 +93,35 @@ bun run deploy
 ### IA en producción
 
 El Worker no puede alcanzar un Ollama en `localhost`. Para que el asistente y
-las herramientas funcionen en el dominio, configura un proveedor en la nube:
+las herramientas funcionen en el dominio, configura un proveedor en la nube.
+
+**TokenHarbor (gateway compatible con OpenAI).** Una sola clave `thk_live_…`
+para OpenAI, Anthropic, DeepSeek, Qwen, Gemini, etc. En `.env` local:
+
+```dotenv
+AI_PROVIDER=openai
+OPENAI_BASE_URL=https://tokenharbor.ai/v1
+OPENAI_API_KEY=thk_live_...
+OPENAI_MODEL=deepseek-v4.1-flash:free
+```
+
+Y en el Worker de producción:
+
+```bash
+bunx wrangler secret put AI_PROVIDER        --name suite-vivirdeia   # openai
+bunx wrangler secret put OPENAI_BASE_URL    --name suite-vivirdeia   # https://tokenharbor.ai/v1
+bunx wrangler secret put OPENAI_API_KEY     --name suite-vivirdeia   # thk_live_...
+bunx wrangler secret put OPENAI_MODEL       --name suite-vivirdeia   # p. ej. deepseek-v4.1-flash:free
+```
+
+`OPENAI_BASE_URL` sirve para cualquier gateway OpenAI (TokenHarbor, OpenRouter,
+vLLM…). Sin `OPENAI_BASE_URL` se usa `https://api.openai.com/v1`.
+
+Con OpenAI o Groq directos:
 
 ```bash
 bunx wrangler secret put AI_PROVIDER          # openai | groq | anthropic
-bunx wrangler secret put OPENAI_API_KEY       # la del proveedor elegido
+bunx wrangler secret put OPENAI_API_KEY       # o GROQ_API_KEY / ANTHROPIC_API_KEY
 ```
 
 Sin esos secretos la app funciona, pero las llamadas a IA fallan con un error

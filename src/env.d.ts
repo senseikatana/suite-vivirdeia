@@ -27,6 +27,8 @@ interface ImportMetaEnv {
   readonly OLLAMA_MODEL?: string;
   readonly OPENAI_API_KEY?: string;
   readonly OPENAI_MODEL?: string;
+  /** Base URL compatible con OpenAI (p. ej. https://tokenharbor.ai/v1). */
+  readonly OPENAI_BASE_URL?: string;
   readonly GROQ_API_KEY?: string;
   readonly GROQ_MODEL?: string;
   readonly ANTHROPIC_API_KEY?: string;

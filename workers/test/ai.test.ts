@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { buildCapability, extractJson, AIJSONError } from "../src/lib/ai";
 import type { ProviderDriver } from "../src/lib/ai";
+import { createOpenAIDriver } from "../src/lib/ai/providers/openai";
 import type { ChatMessage } from "../src/lib/types";
 
 /** Driver fake que devuelve respuestas en cola y registra las llamadas. */
@@ -55,6 +56,45 @@ describe("complete()", () => {
     expect(res.text).toBe('{"ok":true}');
     expect(res.provider).toBe("openai");
     expect(res.model).toBe("fake");
+  });
+});
+
+describe("proveedor compatible con OpenAI", () => {
+  it("respeta OPENAI_BASE_URL (TokenHarbor) y la clave Bearer", async () => {
+    const original = globalThis.fetch;
+    let url = "";
+    let authorization = "";
+
+    globalThis.fetch = (async (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ) => {
+      url = String(input);
+      authorization = new Headers(init?.headers).get("authorization") ?? "";
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: "ok" } }] }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    }) as typeof fetch;
+
+    try {
+      const driver = createOpenAIDriver({
+        OPENAI_API_KEY: "thk_test",
+        OPENAI_BASE_URL: "https://tokenharbor.ai/v1/",
+        OPENAI_MODEL: "deepseek-v4.1-flash:free",
+      });
+      const res = await driver.complete(
+        [{ role: "user", content: "hola" }],
+        {},
+      );
+
+      expect(url).toBe("https://tokenharbor.ai/v1/chat/completions");
+      expect(authorization).toBe("Bearer thk_test");
+      expect(res.text).toBe("ok");
+      expect(res.model).toBe("deepseek-v4.1-flash:free");
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 });
 
