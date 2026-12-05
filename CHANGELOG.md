@@ -7,6 +7,143 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.0] - 2026-12-05
+
+Highlights: feat(static): build 100% estático y despliegue en Cloudflare, plus 2 more changes.
+
+- 📝 docs(deploy): documentar enlace del dominio en Cloudflare `63d36da`
+  - `README.md`
+  - `wrangler.jsonc`
+- 🚀 feat(static): build 100% estático y despliegue en Cloudflare `a8dc457`
+  - `.gitignore`
+  - `README.md`
+  - `astro.config.static.mjs`
+  - `bun.lock`
+  - `eslint.config.mjs`
+  - `package.json`
+  - `public/CNAME`
+  - `scripts/serve-static.mjs`
+  - `scripts/static-fallback.mjs`
+  - `src/components/ThemeScript.astro`
+  - `src/layouts/AuthLayout.astro`
+  - `src/layouts/BaseLayout.astro`
+  - `src/lib/server/assistant.ts`
+  - `static-src/components/ActivityView.vue`
+  - `static-src/components/AssistantView.vue`
+  - `static-src/components/AuthScreen.vue`
+  - `static-src/components/CatalogView.vue`
+  - `static-src/components/CrmView.vue`
+  - `static-src/components/DashboardView.vue`
+  - `static-src/components/ProjectDetailView.vue`
+  - `static-src/components/ProjectsView.vue`
+  - `static-src/components/SettingsView.vue`
+  - `static-src/components/StaticApp.vue`
+  - `static-src/components/ToolView.vue`
+  - `static-src/lib/ai-config.ts`
+  - `static-src/lib/api-shim.ts`
+  - `static-src/lib/browser-assistant.ts`
+  - `static-src/lib/browser-context.ts`
+  - `static-src/lib/browser-site.ts`
+  - `static-src/lib/local-auth.ts`
+  - `static-src/lib/local-data.ts`
+  - `static-src/lib/run-tool.ts`
+  - `static-src/lib/storage.ts`
+  - `static-src/pages/index.astro`
+  - `tsconfig.json`
+  - `workers/src/lib/assistant/prompt.ts`
+  - `workers/src/lib/context/site.ts`
+  - `wrangler.jsonc`
+- 🚀 feat(definitions): update 86 files (+9453/-99) `c18afa8`
+  - `README.md`
+  - `astro.config.mjs`
+  - `bun.lock`
+  - `package.json`
+  - `shared/types.ts`
+  - `src/components/AssistantChat.vue`
+  - `src/components/AuthForm.vue`
+  - `src/components/CopyButton.vue`
+  - `src/components/DataTable.vue`
+  - `src/components/ProjectsBrowser.vue`
+  - `src/components/SettingsPanel.vue`
+  - `src/components/SignOutButton.vue`
+  - `src/components/ThemeToggle.vue`
+  - `src/components/WebhooksPanel.vue`
+  - `src/components/Wizard.vue`
+  - `src/env.d.ts`
+  - `src/layouts/AuthLayout.astro`
+  - `src/layouts/BaseLayout.astro`
+  - `src/lib/data-table.ts`
+  - `src/lib/integrations/hmac.ts`
+  - `src/lib/integrations/store.ts`
+  - `src/lib/server/activity.ts`
+  - `src/lib/server/assistant.ts`
+  - `src/lib/server/auth.ts`
+  - `src/lib/server/crm.ts`
+  - `src/lib/server/db.ts`
+  - `src/lib/server/env.ts`
+  - `src/lib/server/project-context.ts`
+  - `src/lib/server/projects.ts`
+  - `src/lib/server/stats.ts`
+  - `src/lib/server/tools.ts`
+  - `src/lib/theme.ts`
+  - `src/middleware.ts`
+  - `src/pages/api/assistant/context.ts`
+  - `src/pages/api/assistant/index.ts`
+  - `src/pages/api/assistant/save.ts`
+  - `src/pages/api/auth/[...all].ts`
+  - `src/pages/api/crm/[table].ts`
+  - `src/pages/api/events/emit.ts`
+  - `src/pages/api/health.ts`
+  - `src/pages/api/integrations/webhook.ts`
+  - `src/pages/api/projects/[id].ts`
+  - `src/pages/api/projects/index.ts`
+  - `src/pages/api/tools/[slug].ts`
+  - `src/pages/api/tools/index.ts`
+  - `src/pages/assistant.astro`
+  - `src/pages/campaigns.astro`
+  - `src/pages/clients.astro`
+  - `src/pages/contacts.astro`
+  - `src/pages/index.astro`
+  - `src/pages/login.astro`
+  - `src/pages/mi-actividad.astro`
+  - `src/pages/projects.astro`
+  - `src/pages/projects/[id].astro`
+  - `src/pages/register.astro`
+  - `src/pages/settings.astro`
+  - `src/pages/settings/webhooks.astro`
+  - `src/pages/tools/[slug].astro`
+  - `src/pages/tools/catalog.astro`
+  - `tsconfig.json`
+  - `workers/src/db/schema.ts`
+  - `workers/src/index.ts`
+  - `workers/src/lib/ai/client.ts`
+  - `workers/src/lib/ai/driver.ts`
+  - `workers/src/lib/ai/providers/anthropic.ts`
+  - `workers/src/lib/ai/providers/ollama.ts`
+  - `workers/src/lib/ai/providers/openai-compat.ts`
+  - `workers/src/lib/context/site.ts`
+  - `workers/src/lib/prompt/assemble.ts`
+  - `workers/src/lib/prompt/index.ts`
+  - `workers/src/lib/tools/ai-output.ts`
+  - `workers/src/lib/tools/answers.ts`
+  - `workers/src/lib/tools/definitions/README.md`
+  - `workers/src/lib/tools/definitions/ads-spy.ts`
+  - `workers/src/lib/tools/definitions/brand-kit.ts`
+  - `workers/src/lib/tools/definitions/index.ts`
+  - `workers/src/lib/tools/definitions/landing-analyzer.ts`
+  - `workers/src/lib/tools/definitions/names.ts`
+  - `workers/src/lib/tools/definitions/presupuestos.ts`
+  - `workers/src/lib/tools/definitions/pricer.ts`
+  - `workers/src/lib/tools/definitions/prospector.ts`
+  - `workers/src/lib/tools/definitions/rentabilidad.ts`
+  - `workers/src/lib/tools/definitions/roadmap-scoper.ts`
+  - `workers/src/lib/tools/definitions/security-check.ts`
+  - `workers/src/lib/tools/result.ts`
+  - `workers/src/lib/types.ts`
+- 💄 style(_astro): update 8 files (+0/-17) `1f85856`
+- 🚀 feat: add workers folder `c985378`
+- 🚀 feat: add all needed files `c0d1707`
+
 ## [0.1.0] - 2026-12-05
 
 Highlights: feat: add workers folder, plus 4 more changes.
