@@ -40,6 +40,69 @@
 | `TELEGRAM_WEBHOOK_SECRET`           | Filtración o cambio de webhook.                            |
 
 Tras rotar, actualiza el secreto con `wrangler secret put`; no requiere redeploy.
+El procedimiento detallado, incluido el orden seguro para `SECRETS_KEY`, está en
+[`SECURITY.md`](../SECURITY.md#rotación-de-secretos).
+
+## Secretos, fugas y variables de entorno
+
+### Política
+
+- **Local:** un único `.env` en la raíz con permisos `600`; se crea desde
+  `.env.example` (solo placeholders) y nunca se versiona ni se comparte.
+- **Producción:** Cloudflare Secrets del Worker. No se declaran en
+  `wrangler.ssr.jsonc` ni se incrustan en el bundle.
+- `.dev.vars`, `.dev.vars.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx` y `secrets/`
+  están ignorados por git.
+- Si un secreto sale del entorno de confianza, se rota; no se espera a
+  confirmar el alcance.
+
+### Fuga en git: no la hubo
+
+El informe externo _Security Check_ (38/100) indicaba "secretos en el
+repositorio". Es un **falso positivo**: el escáner leyó el `.env` local, que
+está ignorado. Comprobado el 2026-12-05:
+
+- `.env` ignorado (`git check-ignore`), no trackeado y con permisos `600`.
+- Sin `.dev.vars` ni material criptográfico versionado; solo `.env.example`.
+- Los valores de `DATABASE_URL`, `BETTER_AUTH_SECRET`, `SECRETS_KEY`,
+  `RADIUM_API_KEY`, `TELEGRAM_BOT_TOKEN` y `TELEGRAM_WEBHOOK_SECRET` tienen
+  **0 apariciones** en `git log --all -S` y en `git grep` sobre todo el
+  historial.
+- GitHub Secret Scanning: `0` alertas.
+
+Los comandos reproducibles (sin imprimir valores) están en
+[`SECURITY.md`](../SECURITY.md#evidencia-no-hubo-fuga-en-git).
+
+El informe también contiene inexactitudes: el dominio es
+`suite.senseikatana.com` (no `senseikana.com`), **sí** hay verificación de
+webhooks (HMAC-SHA256 y `X-Telegram-Bot-Api-Secret-Token`) y **no** existe una
+API pública con tokens de larga duración: las conversaciones usan un UUID
+anónimo como capacidad.
+
+### Escaneo y auditoría
+
+| Capa       | Herramienta                         | Comportamiento                                             |
+| :--------- | :---------------------------------- | :--------------------------------------------------------- |
+| CI         | GitGuardian (`GITGUARDIAN_API_KEY`) | Escanea push/PR; se omite si falta la clave.               |
+| Pre-commit | `ggshield secret scan pre-commit`   | Solo si está instalado; avisa y continúa si no.            |
+| Manual     | `bun run security:scan`             | `.env`, ficheros sensibles, patrones y auditoría.          |
+| Runtime    | `bun audit --production`            | Puerta de CVEs de producción; las de dev son informativas. |
+
+```bash
+bun run security:scan
+bun audit --production
+```
+
+`security:scan` solo reporta `fichero:línea`, nunca el valor. Los dos falsos
+positivos conocidos (placeholder de
+[`03-variables-de-entorno.md`](./03-variables-de-entorno.md) y vector de prueba
+en `workers/test/crypto.test.ts`) están excluidos por ruta y con justificación
+en [`.gitguardian.yaml`](../.gitguardian.yaml).
+
+### Rotación
+
+La tabla de la sección anterior indica cuándo rotar. Para activar GitGuardian y
+ver el checklist completo, consulta [`SECURITY.md`](../SECURITY.md).
 
 ## Webhooks salientes (HMAC)
 

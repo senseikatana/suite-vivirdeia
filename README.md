@@ -67,6 +67,24 @@ bunx wrangler secret put TELEGRAM_PUBLIC_USERNAME --name suite-vivirdeia
 El detalle de cómo crear el bot con BotFather está en
 [`wiki/07-telegram-paso-a-paso.md`](./wiki/07-telegram-paso-a-paso.md).
 
+## Seguridad
+
+- **Sin secretos en git:** el `.env` local está ignorado y con permisos `600`;
+  solo se versiona `.env.example` con placeholders. La evidencia reproducible
+  (historial, índice y alertas de GitHub) y la política completa están en
+  [`SECURITY.md`](./SECURITY.md).
+- **Detección continua:** GitGuardian en CI (opcional con
+  `GITGUARDIAN_API_KEY`), hook de pre-commit con `ggshield` y comprobaciones
+  locales con `bun run security:scan`.
+- **Dependencias:** `bun audit --production` actúa como puerta en CI y
+  Dependabot propone actualizaciones semanales.
+- **Modelo de seguridad y runbook:** [`wiki/11-seguridad.md`](./wiki/11-seguridad.md).
+
+```bash
+bun run security:scan       # .env, ficheros sensibles, patrones y auditoría
+bun audit --production      # CVEs de dependencias de producción
+```
+
 ## Comandos
 
 ### Desarrollo
