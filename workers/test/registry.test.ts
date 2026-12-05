@@ -5,7 +5,7 @@ import {
   listTools,
   listToolDefinitions,
   toolCount,
-} from "../../src/Features/Tools/registry";
+} from "../../src/Features/Tools/Domain/Registry";
 import type { Tool } from "../src/lib/types";
 
 function makeTool(slug: string): Tool {

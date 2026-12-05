@@ -3,9 +3,14 @@
  * Los números calculados no dependen del modelo; la IA solo interpreta riesgos.
  */
 import type { Tool, ToolContext, ToolResult } from "@workers/lib/types";
-import { asRecord, asString, asStringList, clampScore } from "../ai-output";
-import { num, reqStr, str } from "../answers";
-import { toolMeta } from "../result";
+import {
+  asRecord,
+  asString,
+  asStringList,
+  clampScore,
+} from "../Adapters/AiOutput";
+import { num, reqStr, str } from "../Domain/Answers";
+import { toolMeta } from "../Domain/Result";
 
 interface UnitEconomics {
   revenuePerUnit: number;

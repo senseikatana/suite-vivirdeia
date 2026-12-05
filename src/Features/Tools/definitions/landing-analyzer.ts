@@ -9,15 +9,15 @@
  * conversion copywriting y normaliza la salida.
  */
 import type { Tool, ToolContext, ToolResult } from "@workers/lib/types";
-import { reqStr, str, list, bool } from "../answers";
+import { reqStr, str, list, bool } from "../Domain/Answers";
 import {
   asArray,
   asRecord,
   asString,
   asStringList,
   clampScore,
-} from "../ai-output";
-import { toolMeta } from "../result";
+} from "../Adapters/AiOutput";
+import { toolMeta } from "../Domain/Result";
 
 // ---------------------------------------------------------------------------
 // Tipos internos del informe

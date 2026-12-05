@@ -9,9 +9,9 @@ import {
   asString,
   asStringList,
   clampScore,
-} from "../ai-output";
-import { list, reqStr, str } from "../answers";
-import { toolMeta } from "../result";
+} from "../Adapters/AiOutput";
+import { list, reqStr, str } from "../Domain/Answers";
+import { toolMeta } from "../Domain/Result";
 
 interface AdAnalysis {
   score: number;

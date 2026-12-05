@@ -8,7 +8,7 @@
  * Añadir una herramienta = crear su módulo en `definitions/` y añadirlo aquí.
  * Open/Closed: no se tocan rutas, layouts ni el Wizard.
  */
-import { getTool, registerTool } from "../registry";
+import { getTool, registerTool } from "../Domain/Registry";
 import { tool as adsSpy } from "./ads-spy";
 import { tool as brandKit } from "./brand-kit";
 import { tool as landingAnalyzer } from "./landing-analyzer";

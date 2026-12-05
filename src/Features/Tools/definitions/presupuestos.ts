@@ -4,8 +4,8 @@
  */
 import type { Tool, ToolContext, ToolResult } from "@workers/lib/types";
 import { assemblePrompt, type PromptSection } from "@workers/lib/prompt";
-import { list, num, reqStr, str } from "../answers";
-import { toolMeta } from "../result";
+import { list, num, reqStr, str } from "../Domain/Answers";
+import { toolMeta } from "../Domain/Result";
 
 const SECTIONS: PromptSection[] = [
   { key: "cliente", title: "CLIENTE Y CONTEXTO" },

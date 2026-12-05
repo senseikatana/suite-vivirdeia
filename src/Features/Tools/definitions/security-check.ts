@@ -5,15 +5,15 @@
  * normaliza la salida del modelo (nunca confía en el JSON crudo).
  */
 import type { Tool, ToolContext, ToolResult } from "@workers/lib/types";
-import { bool, list, str } from "../answers";
+import { bool, list, str } from "../Domain/Answers";
 import {
   asNumber,
   asRecord,
   asString,
   asStringList,
   clampScore,
-} from "../ai-output";
-import { toolMeta } from "../result";
+} from "../Adapters/AiOutput";
+import { toolMeta } from "../Domain/Result";
 
 type Severity = "critical" | "high" | "medium" | "low";
 

@@ -11,7 +11,7 @@
  */
 import type { Tool, ToolContext, ToolResult } from "@workers/lib/types";
 import { assemblePrompt, type PromptSection } from "@workers/lib/prompt";
-import { list, num, reqStr } from "../answers";
+import { list, num, reqStr } from "../Domain/Answers";
 import {
   asArray,
   asNumber,
@@ -19,8 +19,8 @@ import {
   asString,
   asStringList,
   clampScore,
-} from "../ai-output";
-import { toolMeta } from "../result";
+} from "../Adapters/AiOutput";
+import { toolMeta } from "../Domain/Result";
 
 // ---------------------------------------------------------------------------
 // Tipos internos del informe
