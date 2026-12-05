@@ -61,6 +61,7 @@ const project = await getProjectContext();
       client:load
       messages={getMessages(locale)}
       base={lp("").replace(/\/$/, "")}
+      userName={user?.name ?? ""}
     />
   </div>
 </BaseLayout>

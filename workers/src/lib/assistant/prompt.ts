@@ -47,6 +47,8 @@ export interface AssistantPromptOptions {
   knowledgeText?: string;
   /** Página desde la que se abre el asistente. */
   page?: AssistantPageContext;
+  /** Nombre con el que el usuario quiere que le hable el asistente. */
+  userName?: string;
 }
 
 /** Prompt de sistema con el contexto del proyecto y/o de una web existente. */
@@ -67,7 +69,15 @@ export function buildAssistantSystemPrompt(
     "- Si te piden rediseñar, entrega: (1) diagnóstico breve, (2) arquitectura de información propuesta, (3) dirección visual, (4) plan de implementación por fases.",
     "- No inventes datos, métricas, precios ni afirmaciones legales. Si falta algo, dilo.",
     "- Respuestas compactas: listas y tablas cuando aporten claridad; evita relleno.",
+    "- También respondes preguntas y consultas generales (dudas, explicaciones, comparaciones, redacción o análisis), no solo ideas y rediseños. Si la pregunta se sale del proyecto, respóndela igualmente de forma útil y breve.",
   ];
+
+  if (options.userName?.trim()) {
+    parts.push(
+      "",
+      `El usuario se llama ${options.userName.trim().slice(0, 60)}. Dirígete a él por su nombre cuando sea natural, sin repetirlo en cada frase.`,
+    );
+  }
 
   if (options.page?.path) {
     parts.push(

@@ -44,6 +44,8 @@ export interface RunAssistantInput {
   useKnowledge?: boolean;
   /** Página desde la que se abre el asistente. */
   page?: { path?: string; title?: string };
+  /** Nombre con el que el usuario quiere que le hable el asistente. */
+  userName?: string;
   signal?: AbortSignal;
 }
 
@@ -82,6 +84,7 @@ export async function runAssistant(
     content: buildAssistantSystemPrompt(project.text, site, {
       knowledgeText: knowledge.length ? knowledgeToPrompt(knowledge) : "",
       page: input.page,
+      userName: input.userName,
     }),
   };
 

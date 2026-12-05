@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { translate } from "@/lib/translate";
 
 /**
@@ -39,6 +39,8 @@ const props = withDefaults(
     messages?: unknown;
     /** Prefijo de idioma (`/en`), sin barra final. */
     base?: string;
+    /** Nombre de la persona que usa el asistente (opcional). */
+    userName?: string;
   }>(),
   {
     compact: false,
@@ -47,6 +49,7 @@ const props = withDefaults(
     page: undefined,
     messages: undefined,
     base: "",
+    userName: "",
   },
 );
 
@@ -66,6 +69,8 @@ const copiedIndex = ref<number | null>(null);
 const savingIndex = ref<number | null>(null);
 const savedProjects = ref<Record<number, string>>({});
 const scroller = ref<HTMLElement | null>(null);
+const userName = ref(props.userName);
+const NAME_STORAGE_KEY = "suite:assistant:name";
 
 const URL_RE = /https?:\/\/[^\s<>"'`]+/i;
 const detectedUrl = computed(() => draft.value.match(URL_RE)?.[0] ?? "");
@@ -76,20 +81,20 @@ const hasConversation = computed(() => chatMessages.value.length > 0);
 
 const starters = [
   {
-    label: t("assistant.starters.vague"),
-    prompt: t("assistant.starters.vaguePrompt"),
+    label: t("assistant.starters.question"),
+    prompt: t("assistant.starters.questionPrompt"),
   },
   {
-    label: t("assistant.starters.redesign"),
-    prompt: t("assistant.starters.redesignPrompt"),
+    label: t("assistant.starters.knowledge"),
+    prompt: t("assistant.starters.knowledgePrompt"),
   },
   {
-    label: t("assistant.starters.first"),
-    prompt: t("assistant.starters.firstPrompt"),
+    label: t("assistant.starters.analyze"),
+    prompt: t("assistant.starters.analyzePrompt"),
   },
   {
-    label: t("assistant.starters.brief"),
-    prompt: t("assistant.starters.briefPrompt"),
+    label: t("assistant.starters.next"),
+    prompt: t("assistant.starters.nextPrompt"),
   },
 ];
 
@@ -97,8 +102,27 @@ const emptyHint = computed(() =>
   props.compact ? t("assistant.emptyCompact") : t("assistant.emptyFull"),
 );
 
+const greeting = computed(() => {
+  const name = userName.value.trim();
+  return name ? t("assistant.greeting", { name }) : emptyHint.value;
+});
+
 onMounted(() => {
   if (props.starter) draft.value = props.starter;
+  try {
+    const stored = localStorage.getItem(NAME_STORAGE_KEY);
+    if (stored) userName.value = stored;
+  } catch {
+    // localStorage puede no estar disponible; el nombre queda solo en memoria.
+  }
+});
+
+watch(userName, (value) => {
+  try {
+    localStorage.setItem(NAME_STORAGE_KEY, value.trim());
+  } catch {
+    // Sin persistencia: no es crítico.
+  }
 });
 
 async function scrollToEnd() {
@@ -131,6 +155,7 @@ async function send() {
         useProjectContext: useProject.value,
         useKnowledge: useKnowledge.value,
         page: props.page,
+        userName: userName.value.trim() || undefined,
       }),
     });
 
@@ -227,16 +252,24 @@ function reset() {
       class="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5"
     >
       <div class="flex items-center gap-2">
+        <template v-if="!floating">
+          <span
+            class="grid h-7 w-7 place-items-center rounded-md bg-muted text-sm"
+            aria-hidden="true"
+          >
+            ✦
+          </span>
+          <span
+            class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
+          >
+            {{ t("assistant.title") }}
+          </span>
+        </template>
         <span
-          class="grid h-7 w-7 place-items-center rounded-md bg-muted text-sm"
-          aria-hidden="true"
+          v-else
+          class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground"
         >
-          ✦
-        </span>
-        <span
-          class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
-        >
-          {{ t("assistant.title") }}
+          {{ t("assistant.context") }}
         </span>
       </div>
       <div class="flex items-center gap-2">
@@ -285,7 +318,7 @@ function reset() {
     >
       <div v-if="!hasConversation" class="space-y-4">
         <p class="text-sm text-muted-foreground">
-          {{ emptyHint }}
+          {{ greeting }}
         </p>
         <div class="flex flex-wrap gap-1.5">
           <button
@@ -423,6 +456,14 @@ function reset() {
     <!-- Composer -->
     <div class="border-t border-border p-3">
       <div class="mb-2 flex flex-wrap items-center gap-2">
+        <input
+          v-model="userName"
+          type="text"
+          maxlength="60"
+          :placeholder="t('assistant.namePlaceholder')"
+          :aria-label="t('assistant.nameLabel')"
+          class="w-36 rounded-md border border-input bg-background px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-ring"
+        />
         <input
           v-model="manualUrl"
           type="url"

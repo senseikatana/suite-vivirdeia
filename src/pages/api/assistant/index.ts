@@ -20,6 +20,7 @@ const BodySchema = z.object({
       title: z.string().max(300).optional(),
     })
     .optional(),
+  userName: z.string().trim().max(60).optional(),
 });
 
 function createApp(locals: App.Locals) {
@@ -52,6 +53,7 @@ function createApp(locals: App.Locals) {
         useProjectContext: parsed.data.useProjectContext,
         useKnowledge: parsed.data.useKnowledge,
         page: parsed.data.page,
+        userName: parsed.data.userName,
         signal: c.req.raw.signal,
       });
       return c.json(result);

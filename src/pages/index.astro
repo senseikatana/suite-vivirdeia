@@ -20,6 +20,7 @@ const lp = (path: string) => localizePath(locale, path);
 
 const env = getEnv(Astro.locals);
 const userId = Astro.locals.user?.id;
+const userName = Astro.locals.user?.name ?? "";
 
 const tools = translateTools(listToolDefinitions(), locale);
 const [stats, saved] = await Promise.all([
@@ -138,6 +139,7 @@ function kindLabel(kind: string): string {
         compact
         messages={getMessages(locale)}
         base={lp("").replace(/\/$/, "")}
+        userName={userName}
       />
     </section>
 

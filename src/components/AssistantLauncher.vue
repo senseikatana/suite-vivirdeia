@@ -13,8 +13,9 @@ const props = withDefaults(
     messages?: unknown;
     base?: string;
     brand?: string;
+    userName?: string;
   }>(),
-  { messages: undefined, base: "", brand: "Mi Suite" },
+  { messages: undefined, base: "", brand: "Mi Suite", userName: "" },
 );
 
 const t = (key: string, params?: Record<string, string | number>) =>
@@ -65,14 +66,17 @@ onBeforeUnmount(() => {
   <div v-if="!onAssistantPage">
     <button
       type="button"
-      class="fixed bottom-5 right-5 z-50 grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      class="fixed bottom-5 right-5 z-50 flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-primary-foreground shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       :aria-expanded="open"
       aria-controls="assistant-panel"
-      :aria-label="open ? t('common.close') : t('assistant.heading')"
+      :aria-label="open ? t('common.close') : t('assistant.askButton')"
       @click="toggle"
     >
-      <X v-if="open" class="h-5 w-5" aria-hidden="true" />
-      <Sparkles v-else class="h-5 w-5" aria-hidden="true" />
+      <X v-if="open" class="h-4 w-4" aria-hidden="true" />
+      <Sparkles v-else class="h-4 w-4" aria-hidden="true" />
+      <span class="text-sm font-medium">
+        {{ open ? t("common.close") : t("assistant.askButton") }}
+      </span>
     </button>
 
     <section
@@ -93,7 +97,7 @@ onBeforeUnmount(() => {
           </span>
           <div>
             <p class="text-sm font-semibold">
-              {{ t("assistant.heading") }}
+              {{ t("assistant.title") }}
             </p>
             <p class="text-[11px] text-muted-foreground">
               {{ t("assistant.pageContext") }}
@@ -116,6 +120,7 @@ onBeforeUnmount(() => {
           floating
           :messages="messages"
           :base="base"
+          :user-name="userName"
           class="h-full rounded-none border-0"
         />
       </div>
