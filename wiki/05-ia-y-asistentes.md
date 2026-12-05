@@ -61,7 +61,8 @@ Las ejecuciones se registran en `activity_log` y, si se guardan, en `project`.
 
 Endpoint: `POST /api/public/conversations/:id/messages` (sin sesión).
 
-Reglas del prompt (`src/Features/Support/Adapters/Assistant/AiSupportAssistant.ts`):
+Reglas del prompt (`src/Features/Support/Adapters/Assistant/AiSupportAssistant.ts`)
+y de derivación (`src/Features/Support/Domain/HandoffRules.ts`):
 
 - Responde en el idioma de la conversación.
 - Solo usa la base de conocimiento **pública** y el historial.
@@ -71,7 +72,7 @@ Reglas del prompt (`src/Features/Support/Adapters/Assistant/AiSupportAssistant.t
 
 ### Recuperación (RAG)
 
-`retrieveKnowledge(env, ownerId, query, limit, visibility)`:
+`retrieveKnowledgeFor(env, ownerId, query, limit, visibility)`:
 
 - Normaliza la consulta y extrae términos significativos.
 - Construye una consulta `to_tsquery('spanish', ...)` con prefijos de 5 letras
@@ -81,13 +82,16 @@ Reglas del prompt (`src/Features/Support/Adapters/Assistant/AiSupportAssistant.t
 - Con `visibility: "public"` solo usa documentos `public`.
 
 El contenido se recorta a fragmentos relevantes con
-`selectKnowledgeExcerpt` antes de entrar en el prompt.
+`selectKnowledgeExcerpt` (`src/Features/Knowledge/Domain/Text.ts`) antes de
+entrar en el prompt.
 
 ### Detección de derivación
 
 - `wantsHuman(text)`: el visitante pide explícitamente persona/agente/equipo.
 - `looksUncertain(reply)`: la respuesta del modelo contiene fórmulas de “no
   tengo información” u ofrece derivar.
+
+Ambas viven en `src/Features/Support/Domain/HandoffRules.ts`.
 
 Si cualquiera se cumple, la conversación pasa a `waiting` y se añade un mensaje
 `system`. El bot deja de responder hasta que una persona la atiende.

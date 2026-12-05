@@ -106,7 +106,7 @@ defecto (el SQL se aplica a Neon). Si una tarea exige versionarlas, quita
   (`private` = asistente interno, `public` = ayuda web/Telegram).
 - **Ayuda pública:** estados `bot → waiting → human → closed`. Se deriva cuando
   el visitante pide persona o el asistente responde con incertidumbre
-  (`wantsHuman` / `looksUncertain` en `src/Features/Support/Adapters/Assistant/AiSupportAssistant.ts`).
+  (`wantsHuman` / `looksUncertain` en `src/Features/Support/Domain/HandoffRules.ts`).
 - **Estilo:** componentes shadcn-vue/Tailwind v4, iconos `@lucide/*`. En
   `@lucide/astro` 1.88 no existen `Trash2`/`Loader2`: usar `Trash`/`LoaderCircle`.
 - **Git:** husky + lint-staged ejecutan ESLint/Prettier al commitear. No saltes
