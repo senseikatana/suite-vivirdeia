@@ -80,10 +80,10 @@ Netlify o cualquier hosting de archivos.
 bun run deploy          # build + wrangler deploy
 ```
 
-El Worker queda en `https://suite-vivirdeia.senseikatanacom.workers.dev`. El
-dominio `suite.senseikatana.com` se enlaza **una sola vez** como custom domain
-y no se declara en `wrangler.jsonc` (si se declara, cada deploy falla mientras
-exista un registro DNS previo).
+El Worker se publica en `https://suite.senseikatana.com` (con `workers_dev:
+false` no hay URL `*.workers.dev`). El dominio se enlaza **una sola vez** como
+custom domain y no se declara en `wrangler.jsonc` (si se declara, cada deploy
+falla mientras exista un registro DNS previo).
 
 Para enlazarlo:
 
