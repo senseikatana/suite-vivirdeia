@@ -1,10 +1,51 @@
 /// <reference types="astro/client" />
 
+/** Variables de entorno cargadas desde `.env` (solo servidor salvo PUBLIC_). */
 interface ImportMetaEnv {
-  /** URL pública del Worker de backend (Hono). No es secreto. */
+  /** URL pública del backend. En local es el propio origen SSR. */
   readonly PUBLIC_API_URL: string;
+
+  // Neon (gratis)
+  readonly DATABASE_URL: string;
+
+  // Better Auth
+  readonly BETTER_AUTH_URL: string;
+  readonly BETTER_AUTH_SECRET: string;
+  readonly APP_ORIGIN: string;
+
+  // Cifrado de secretos (webhooks)
+  readonly SECRETS_KEY: string;
+
+  // IA (Ollama local por defecto)
+  readonly AI_PROVIDER: "openai" | "groq" | "anthropic" | "ollama" | undefined;
+  readonly OLLAMA_URL?: string;
+  readonly OLLAMA_MODEL?: string;
+  readonly OPENAI_API_KEY?: string;
+  readonly OPENAI_MODEL?: string;
+  readonly GROQ_API_KEY?: string;
+  readonly GROQ_MODEL?: string;
+  readonly ANTHROPIC_API_KEY?: string;
+  readonly ANTHROPIC_MODEL?: string;
 }
 
 interface ImportMeta {
   readonly env: ImportMetaEnv;
+}
+
+declare namespace App {
+  interface Locals {
+    user?: {
+      id: string;
+      email: string;
+      name: string;
+    };
+    session?: {
+      id: string;
+      userId: string;
+    };
+    /** Bindings de runtime cuando se despliega en Cloudflare (opcional). */
+    runtime?: {
+      env?: Record<string, string | undefined>;
+    };
+  }
 }

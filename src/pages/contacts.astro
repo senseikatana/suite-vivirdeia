@@ -1,0 +1,56 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import DataTable from "@/components/DataTable.vue";
+import type { DataColumn } from "@/lib/data-table";
+import { listCrm } from "@/lib/server/crm";
+import { getEnv } from "@/lib/server/env";
+import { getDb } from "@/lib/server/db";
+import { client } from "@workers/db/schema";
+import { eq } from "drizzle-orm";
+
+const env = getEnv(Astro.locals);
+const userId = Astro.locals.user?.id;
+
+const rows = userId ? await listCrm(env, userId, "contacts") : [];
+
+// Clientes del usuario para el selector de `clientId`.
+let clientOptions: string[] = [];
+if (userId && env.DATABASE_URL) {
+  try {
+    const db = getDb(env);
+    const clients = await db
+      .select({ id: client.id, name: client.name })
+      .from(client)
+      .where(eq(client.ownerId, userId));
+    clientOptions = clients.map((c) => c.id);
+  } catch {
+    clientOptions = [];
+  }
+}
+
+const columns: DataColumn[] = [
+  { key: "name", label: "Nombre", required: true },
+  { key: "email", label: "Email" },
+  { key: "phone", label: "Teléfono" },
+  { key: "role", label: "Cargo" },
+  { key: "clientId", label: "Cliente (ID)", type: "select", options: clientOptions },
+  {
+    key: "status",
+    label: "Estado",
+    type: "select",
+    options: ["activo", "inactivo"],
+  },
+  { key: "notes", label: "Notas", type: "textarea" },
+];
+---
+
+<BaseLayout title="Contactos" active="/contacts">
+  <DataTable
+    client:load
+    table="contacts"
+    title="Contactos"
+    empty-label="Todavía no hay contactos. Añade el primero."
+    columns={columns}
+    rows={rows}
+  />
+</BaseLayout>

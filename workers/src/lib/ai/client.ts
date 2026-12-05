@@ -50,6 +50,7 @@ export function createAIClient(env: ToolEnv): AICapability {
 export function buildCapability(driver: ProviderDriver): AICapability {
   return {
     provider: driver.provider,
+    model: driver.defaultModel,
 
     async complete(
       messages: ChatMessage[],

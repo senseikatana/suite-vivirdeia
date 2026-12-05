@@ -4,6 +4,8 @@ import { createAuth } from "./auth";
 import { health } from "./routes/health";
 import { tools } from "./routes/tools";
 import type { Bindings } from "./types";
+// Registra el catálogo de herramientas (efecto secundario, una sola vez).
+import "./lib/tools/definitions";
 
 const app = new Hono<{ Bindings: Bindings }>();
 

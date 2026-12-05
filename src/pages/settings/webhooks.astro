@@ -1,0 +1,32 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import WebhooksPanel from "@/components/WebhooksPanel.vue";
+import { listWebhooks } from "@/lib/integrations/store";
+import { getEnv } from "@/lib/server/env";
+
+const env = getEnv(Astro.locals);
+const user = Astro.locals.user;
+
+if (!user) {
+  return Astro.redirect("/login?next=%2Fsettings%2Fwebhooks");
+}
+
+const webhooks = await listWebhooks(env, user.id);
+---
+
+<BaseLayout title="Webhooks" active="/settings">
+  <div class="space-y-6">
+    <header>
+      <a href="/settings" class="text-xs text-muted-foreground hover:text-foreground">
+        ← Ajustes
+      </a>
+      <h1 class="mt-2 text-3xl font-semibold tracking-tight">Webhooks</h1>
+      <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
+        Conecta la suite con Zapier, n8n, Make o tu propio backend. Cada envío
+        incluye una firma HMAC-SHA256 que puedes verificar en destino.
+      </p>
+    </header>
+
+    <WebhooksPanel client:load webhooks={webhooks} />
+  </div>
+</BaseLayout>

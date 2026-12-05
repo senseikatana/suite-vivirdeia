@@ -105,6 +105,8 @@ export interface AICompletion {
  */
 export interface AICapability {
   readonly provider: AIProvider;
+  /** Modelo por defecto del provider (metadatos de transparencia). */
+  readonly model: string;
   complete(
     messages: ChatMessage[],
     options?: AIRequestOptions,
@@ -129,6 +131,11 @@ export interface ToolContext {
   ai: AICapability;
   /** Respuestas validadas del Wizard. */
   answers: ToolAnswers;
+  /**
+   * Contexto opcional del proyecto (AGENTS.md/README.md) inyectado por el host.
+   * El Worker no lo lee del disco; el runtime SSR sí. Opcional para portabilidad.
+   */
+  projectContext?: string;
   /** Señal de cancelación del request. */
   signal?: AbortSignal;
 }

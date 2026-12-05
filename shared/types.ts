@@ -18,13 +18,24 @@ export interface ChatMessage {
   content: string;
 }
 
-/** Opción de un `select` / `multiselect` del Wizard. */
+/** Opción de un `single` / `multi` del Wizard. */
 export interface Option {
   value: string;
   label: string;
+  /** Microcopy de ayuda bajo la opción (opcional). */
+  hint?: string;
 }
 
-/** Una pregunta guiada del Wizard. Discriminada por `type`. */
+/**
+ * Una pregunta guiada del Wizard. Discriminada por `type`.
+ *
+ * - `text`     → una línea
+ * - `textarea` → varias líneas
+ * - `single`   → elegir UNA opción
+ * - `multi`    → elegir VARIAS opciones
+ * - `number`   → valor numérico
+ * - `boolean`  → sí/no
+ */
 export type Question =
   | {
       type: "text";
@@ -47,7 +58,7 @@ export type Question =
       maxLength?: number;
     }
   | {
-      type: "select";
+      type: "single";
       id: string;
       label: string;
       description?: string;
@@ -55,12 +66,14 @@ export type Question =
       options: Option[];
     }
   | {
-      type: "multiselect";
+      type: "multi";
       id: string;
       label: string;
       description?: string;
       required?: boolean;
       options: Option[];
+      /** Máximo de opciones seleccionables (opcional). */
+      maxItems?: number;
     }
   | {
       type: "number";
@@ -70,6 +83,9 @@ export type Question =
       required?: boolean;
       min?: number;
       max?: number;
+      step?: number;
+      /** Unidad mostrada junto al campo (p. ej. "€", "%", "días"). */
+      unit?: string;
     }
   | {
       type: "boolean";
@@ -88,7 +104,7 @@ export interface ToolDefinition {
   slug: string;
   title: string;
   description: string;
-  /** Categoría para agrupar en el catálogo (p. ej. "marketing", "seo", "dev"). */
+  /** Categoría para agrupar en el catálogo (p. ej. "estrategia", "seguridad"). */
   category: string;
   /** Emoji o clave de icono que renderiza la UI. */
   icon: string;
@@ -111,8 +127,12 @@ export interface RunToolRequest {
 export interface ToolRunResult {
   slug: string;
   ok: boolean;
-  /** Resultado estructurado (cuando `output === "json"`). */
+  /** Resultado estructurado (herramientas analíticas / generativas). */
   data?: unknown;
+  /** Prompt listo para copiar (herramientas de generación de prompts). */
+  prompt?: string;
+  /** Puntuación 0–100 (herramientas de scoring). */
+  score?: number;
   /** Resultado en texto plano (cuando `output === "text"`). */
   text?: string;
   /** Metadatos de transparencia: qué modelo y provider generó el resultado. */
@@ -121,5 +141,7 @@ export interface ToolRunResult {
     model: string;
     usage?: { inputTokens: number; outputTokens: number };
   };
+  /** Id del proyecto guardado automáticamente (si se pudo persistir). */
+  projectId?: string;
   error?: string;
 }

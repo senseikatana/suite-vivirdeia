@@ -9,6 +9,8 @@ export type WireMessage = ChatMessage;
  */
 export interface ProviderDriver {
   readonly provider: "openai" | "groq" | "anthropic" | "ollama";
+  /** Modelo por defecto si no se pasa uno por llamada. */
+  readonly defaultModel: string;
   complete(
     messages: ChatMessage[],
     opts: {

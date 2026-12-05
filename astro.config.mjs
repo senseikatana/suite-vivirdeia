@@ -1,17 +1,19 @@
 // @ts-check
 import { defineConfig } from "astro/config";
 import vue from "@astrojs/vue";
+import node from "@astrojs/node";
 
 // https://astro.build/config
 //
-// Frontend desplegado como SITIO ESTÁTICO en Cloudflare Pages.
-// El backend (lógica de IA, auth, DB) vive en `workers/` (Hono).
-// Por eso NO usamos el adaptador `@astrojs/cloudflare` aquí: el frontend es
-// solo presentación + islands; toda la lógica protegida va al Worker.
+// La suite se ejecuta como aplicación SSR (Astro Islands + endpoints Hono).
+// - `output: "server"`: necesitamos API routes reales (`/api/tools/[slug]`,
+//   `/api/crm/[table]`, webhooks...) y middleware de sesión.
+// - Adapter Node para localhost. Para desplegar en Cloudflare Workers basta
+//   cambiar a `@astrojs/cloudflare`; las rutas Hono son portables.
 export default defineConfig({
-  output: "static",
+  output: "server",
+  adapter: node({ mode: "standalone" }),
   integrations: [vue()],
-  // Vite 7+ resuelve `paths` de tsconfig nativamente (sin plugin externo).
   vite: {
     resolve: {
       tsconfigPaths: true,

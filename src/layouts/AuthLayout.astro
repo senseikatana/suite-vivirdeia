@@ -1,0 +1,85 @@
+---
+import { ClientRouter } from "astro:transitions";
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+}
+
+const { title = "Acceder" } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title} · Mi Suite</title>
+    <ClientRouter />
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem("theme") || "system";
+          const dark =
+            saved === "dark" ||
+            (saved === "system" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch {
+          /* sin localStorage: se queda el tema por defecto */
+        }
+      })();
+    </script>
+  </head>
+  <body class="min-h-full antialiased">
+    <div class="grid min-h-screen lg:grid-cols-2">
+      <!-- Panel de marca -->
+      <div
+        class="relative hidden flex-col justify-between overflow-hidden border-r border-border bg-card p-10 lg:flex"
+      >
+        <div class="flex items-center gap-2">
+          <span
+            class="grid h-9 w-9 place-items-center rounded-lg bg-primary font-mono text-sm font-bold text-primary-foreground"
+            >S</span
+          >
+          <span class="text-sm font-semibold tracking-tight">Mi Suite</span>
+        </div>
+
+        <div class="max-w-sm">
+          <p
+            class="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground"
+          >
+            Productividad con IA
+          </p>
+          <h2 class="mt-3 text-3xl font-semibold leading-tight tracking-tight">
+            Un panel. Todas tus herramientas.
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
+            Estrategia, seguridad, rentabilidad, CRM y automatizaciones. Todo
+            conectado y con tu contexto siempre a mano.
+          </p>
+        </div>
+
+        <p class="text-xs text-muted-foreground">
+          © {new Date().getFullYear()} Mi Suite
+        </p>
+      </div>
+
+      <!-- Formulario -->
+      <div class="flex items-center justify-center p-6">
+        <div class="w-full max-w-sm">
+          <div class="mb-8 flex items-center gap-2 lg:hidden">
+            <span
+              class="grid h-9 w-9 place-items-center rounded-lg bg-primary font-mono text-sm font-bold text-primary-foreground"
+              >S</span
+            >
+            <span class="text-sm font-semibold tracking-tight">Mi Suite</span>
+          </div>
+          <slot />
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

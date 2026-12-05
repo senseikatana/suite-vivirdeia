@@ -18,6 +18,7 @@ export function createAnthropicDriver(env: ToolEnv): ProviderDriver {
 
   return {
     provider: "anthropic",
+    defaultModel,
     async complete(messages: ChatMessage[], opts) {
       const model = opts.model ?? defaultModel;
       const system = messages

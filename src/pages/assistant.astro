@@ -1,0 +1,53 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import AssistantChat from "@/components/AssistantChat.vue";
+import { getEnv } from "@/lib/server/env";
+import { getProjectContext } from "@/lib/server/project-context";
+
+const env = getEnv(Astro.locals);
+const user = Astro.locals.user;
+
+if (!user) {
+  return Astro.redirect("/login?next=%2Fassistant");
+}
+
+const project = await getProjectContext();
+---
+
+<BaseLayout title="Asistente" active="/assistant">
+  <div class="space-y-6">
+    <header class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <p
+          class="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground"
+        >
+          Copiloto
+        </p>
+        <h1 class="text-3xl font-semibold tracking-tight">Asistente IA</h1>
+        <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Trabaja con muy poca información: propone supuestos, te guía paso a
+          paso y lee las URLs que pegues para ayudarte a rediseñar una web o app
+          existente.
+        </p>
+      </div>
+      <div
+        class="rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground"
+      >
+        <p>
+          <span class="font-medium text-foreground">Motor:</span>
+          {env.AI_PROVIDER ?? "ollama"} · {env.OLLAMA_MODEL ?? "—"}
+        </p>
+        <p class="mt-0.5">
+          <span class="font-medium text-foreground">Contexto:</span>
+          {
+            project.files.length > 0
+              ? project.files.map((file) => file.name).join(", ")
+              : "sin AGENTS.md/README.md"
+          }
+        </p>
+      </div>
+    </header>
+
+    <AssistantChat client:load />
+  </div>
+</BaseLayout>

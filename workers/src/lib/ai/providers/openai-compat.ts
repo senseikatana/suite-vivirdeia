@@ -12,6 +12,7 @@ export function createOpenAICompatibleDriver(
 ): ProviderDriver {
   return {
     provider,
+    defaultModel: cfg.defaultModel,
     async complete(messages: ChatMessage[], opts) {
       const model = opts.model ?? cfg.defaultModel;
 

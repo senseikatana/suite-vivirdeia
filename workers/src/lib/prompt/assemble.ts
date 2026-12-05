@@ -1,20 +1,20 @@
 /**
  * Ensamblador de prompts (DRY).
  *
- * Convierte el `ToolContext` (respuestas del Wizard + metadata de la
- * herramienta) en un prompt DENSO y estructurado, pensado para generadores de
- * código (Lovable, Cursor, Bolt, v0...).
+ * Convierte el `ToolContext` (respuestas del Wizard + metadata) en un prompt
+ * DENSO y estructurado, pensado para generadores de código o para alimentar a
+ * un modelo experto.
  *
  * Principios:
- * - Un único lugar define las secciones y el stack: ninguna herramienta repite
- *   la plantilla. Solo aporta respuestas y, opcionalmente, `promptOverrides`.
- * - Las secciones son estables y ordenadas: mismos headers siempre, para que el
- *   generador las reconozca y las citas sean predecibles.
- * - Nada de marketing: requisitos técnicos verificables (RLS, tipos, validación).
+ * - Un único lugar define el formato (headers, listas, extras) y el bloque
+ *   técnico. Las herramientas aportan `sections` y `overrides`, nunca la
+ *   plantilla.
+ * - Las secciones son estables y ordenadas para que el modelo las respete.
+ * - Nada de marketing: requisitos técnicos verificables (RLS, tipos, errores).
  */
 import type { Question, ToolAnswers } from "../types";
 
-/** Claves canónicas que mapean 1:1 a secciones del prompt. */
+/** Claves canónicas del generador de apps (mapean 1:1 a secciones). */
 export const PROMPT_KEYS = {
   idea: "idea",
   type: "tipo",
@@ -27,6 +27,12 @@ export const PROMPT_KEYS = {
 } as const;
 
 export type PromptKey = (typeof PROMPT_KEYS)[keyof typeof PROMPT_KEYS];
+
+/** Una sección del prompt: clave de respuesta + título visible. */
+export interface PromptSection {
+  key: string;
+  title: string;
+}
 
 /** Stack objetivo del proyecto (se inyecta en REQUISITOS TÉCNICOS). */
 export interface StackSpec {
@@ -53,35 +59,43 @@ export const DEFAULT_STACK: StackSpec = {
     "Cloudflare Pages (frontend) + Workers (backend); secretos con `wrangler secret put`",
 };
 
+/** Secciones por defecto (generador de apps). */
+export const DEFAULT_SECTIONS: PromptSection[] = [
+  { key: PROMPT_KEYS.idea, title: "IDEA" },
+  { key: PROMPT_KEYS.type, title: "TIPO DE PRODUCTO" },
+  { key: PROMPT_KEYS.mustHave, title: "MUST-HAVE (imprescindible)" },
+  { key: PROMPT_KEYS.sector, title: "SECTOR" },
+  { key: PROMPT_KEYS.users, title: "USUARIOS" },
+  { key: PROMPT_KEYS.integrations, title: "INTEGRACIONES" },
+  { key: PROMPT_KEYS.data, title: "MODELO DE DATOS" },
+  { key: PROMPT_KEYS.design, title: "DISEÑO / UX" },
+];
+
 export interface AssembleOptions {
-  /** Metadata de la herramienta (para IDEA/TIPO por defecto). */
+  /** Metadata de la herramienta (para el header). */
   tool?: { slug: string; title: string; description: string; category: string };
   /** Preguntas originales (para recuperar labels legibles de las respuestas). */
   questions?: readonly Question[];
   /** Stack objetivo; por defecto `DEFAULT_STACK`. */
   stack?: Partial<StackSpec>;
+  /** Secciones propias de la herramienta (reemplazan las de por defecto). */
+  sections?: readonly PromptSection[];
+  /** Overrides por clave de sección. */
+  overrides?: Record<string, string>;
   /**
-   * Overrides por sección. Permite a una herramienta especializar una sección
-   * sin reescribir el ensamblador.
+   * Bloque de requisitos técnicos:
+   * - `undefined` → usa `renderTechnical(stack)`
+   * - `false`     → lo omite (herramientas no técnicas)
+   * - `string`    → lo reemplaza
    */
-  overrides?: Partial<Record<PromptKey | "tecnicos", string>>;
-  /** Título del bloque de requisitos técnicos. */
+  technical?: string | false;
   technicalHeading?: string;
+  /** Frase introductoria; por defecto, la de "ingeniero senior". */
+  intro?: string;
 }
 
-const SECTION_TITLES: Record<PromptKey, string> = {
-  idea: "IDEA",
-  tipo: "TIPO DE PRODUCTO",
-  must_have: "MUST-HAVE (imprescindible)",
-  sector: "SECTOR",
-  usuarios: "USUARIOS",
-  integraciones: "INTEGRACIONES",
-  datos: "MODELO DE DATOS",
-  diseno: "DISEÑO / UX",
-};
-
 /**
- * Ensambla el prompt completo. Devuelve string listo para enviar como mensaje
+ * Ensambla el prompt completo. Devuelve un string listo para usar como mensaje
  * `user` (o como cuerpo del prompt del generador).
  */
 export function assemblePrompt(
@@ -91,26 +105,35 @@ export function assemblePrompt(
   const { answers } = ctx;
   const stack: StackSpec = { ...DEFAULT_STACK, ...opts.stack };
   const overrides = opts.overrides ?? {};
+  const sections = opts.sections ?? DEFAULT_SECTIONS;
 
   const blocks: string[] = [];
 
-  for (const key of Object.keys(SECTION_TITLES) as PromptKey[]) {
-    const value = overrides[key] ?? renderAnswer(answers[key]);
+  for (const section of sections) {
+    const value = overrides[section.key] ?? renderAnswer(answers[section.key]);
     if (!value) continue;
-    blocks.push(`## ${SECTION_TITLES[key]}\n${value}`);
+    blocks.push(`## ${section.title}\n${value}`);
   }
 
-  const technical = overrides.tecnicos ?? renderTechnical(stack);
-  blocks.push(
-    `## ${opts.technicalHeading ?? "REQUISITOS TÉCNICOS (OBLIGATORIOS)"}\n${technical}`,
-  );
+  if (opts.technical !== false) {
+    const technical =
+      (typeof opts.technical === "string" ? opts.technical : undefined) ??
+      overrides["tecnicos"] ??
+      renderTechnical(stack);
+    blocks.push(
+      `## ${opts.technicalHeading ?? "REQUISITOS TÉCNICOS (OBLIGATORIOS)"}\n${technical}`,
+    );
+  }
 
-  const extras = renderExtras(answers, opts.questions);
+  const extras = renderExtras(answers, sections, opts.questions);
   if (extras) blocks.push(`## CONTEXTO ADICIONAL\n${extras}`);
 
+  const intro =
+    opts.intro ??
+    "Actúa como un ingeniero de software senior. Genera una aplicación COMPLETA y funcional. No expliques: entrega código listo para producción.";
   const header = opts.tool
-    ? `# ${opts.tool.title}\n_${opts.tool.description}_\n\nActúa como un ingeniero de software senior. Genera una aplicación COMPLETA y funcional. No expliques: entrega código listo para producción.\n`
-    : "Actúa como un ingeniero de software senior. Genera una aplicación COMPLETA y funcional. No expliques: entrega código listo para producción.\n";
+    ? `# ${opts.tool.title}\n_${opts.tool.description}_\n\n${intro}\n`
+    : `${intro}\n`;
 
   return `${header}\n${blocks.join("\n\n")}\n`;
 }
@@ -158,21 +181,23 @@ export function renderAnswer(value: unknown): string {
 }
 
 /**
- * Recoge las respuestas que NO son de sección canónica y las presenta como
- * "Clave (label): valor". Mantiene el ensamblador DRY: las preguntas extra de
- * una herramienta aparecen sin tocar la plantilla.
+ * Recoge las respuestas que NO son de sección y las presenta como
+ * "label: valor". Mantiene el ensamblador DRY: las preguntas extra de una
+ * herramienta aparecen sin tocar la plantilla.
  */
 function renderExtras(
   answers: ToolAnswers,
+  sections: readonly PromptSection[],
   questions?: readonly Question[],
 ): string {
-  const canonical = new Set<string>(Object.values(PROMPT_KEYS));
+  const covered = new Set(sections.map((s) => s.key));
+  covered.add("tecnicos");
   const labelById = new Map<string, string>();
   for (const q of questions ?? []) labelById.set(q.id, q.label);
 
   const lines: string[] = [];
   for (const [id, value] of Object.entries(answers)) {
-    if (canonical.has(id)) continue;
+    if (covered.has(id)) continue;
     const rendered = renderAnswer(value);
     if (!rendered) continue;
     const label = labelById.get(id) ?? id;

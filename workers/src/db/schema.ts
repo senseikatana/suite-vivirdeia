@@ -16,7 +16,15 @@
  * con el id de sesión; queda como hardening opcional.
  */
 import { relations } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, index } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  text,
+  timestamp,
+  boolean,
+  index,
+  integer,
+  jsonb,
+} from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -110,16 +118,193 @@ export const accountRelations = relations(account, ({ one }) => ({
 }));
 
 // ---------------------------------------------------------------------------
-// Dominio (patrón de propiedad). Añade tus tablas aquí.
-// ---------------------------------------------------------------------------
+// Dominio: CRM, actividad y webhooks
 //
-// export const project = pgTable(
-//   "project",
-//   {
-//     id: text("id").primaryKey(),
-//     ownerId: text("owner_id").notNull().references(() => user.id, { onDelete: "cascade" }),
-//     name: text("name").notNull(),
-//     createdAt: timestamp("created_at").defaultNow().notNull(),
-//   },
-//   (table) => [index("project_ownerId_idx").on(table.ownerId)],
-// );
+// Propiedad por `owner_id → user.id`. La API impone el filtro por sesión; el
+// RLS nativo de Postgres queda como hardening opcional (ver migración SQL).
+// ---------------------------------------------------------------------------
+
+export const client = pgTable(
+  "client",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    company: text("company"),
+    email: text("email"),
+    phone: text("phone"),
+    status: text("status").default("activo").notNull(),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [index("client_ownerId_idx").on(table.ownerId)],
+);
+
+export const contact = pgTable(
+  "contact",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    clientId: text("client_id").references(() => client.id, {
+      onDelete: "set null",
+    }),
+    name: text("name").notNull(),
+    email: text("email"),
+    phone: text("phone"),
+    role: text("role"),
+    status: text("status").default("activo").notNull(),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("contact_ownerId_idx").on(table.ownerId),
+    index("contact_clientId_idx").on(table.clientId),
+  ],
+);
+
+export const campaign = pgTable(
+  "campaign",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    channel: text("channel").default("email").notNull(),
+    status: text("status").default("borrador").notNull(),
+    budget: text("budget"),
+    notes: text("notes"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [index("campaign_ownerId_idx").on(table.ownerId)],
+);
+
+export const activityLog = pgTable(
+  "activity_log",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    toolSlug: text("tool_slug").notNull(),
+    toolTitle: text("tool_title").notNull(),
+    summary: text("summary"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("activity_log_ownerId_idx").on(table.ownerId),
+    index("activity_log_createdAt_idx").on(table.createdAt),
+  ],
+);
+
+export const webhook = pgTable(
+  "webhook",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    /** Secreto cifrado con AES-256-GCM, serializado `v1.iv.tag.ciphertext`. */
+    secretEnc: text("secret_enc").notNull(),
+    active: boolean("active").default(true).notNull(),
+    lastStatus: text("last_status"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [index("webhook_ownerId_idx").on(table.ownerId)],
+);
+
+/**
+ * Consulta guardada de una herramienta. `answers` conserva el contexto de
+ * entrada y `prompt`/`resultJson` el artefacto reutilizable. `kind` indica qué
+ * campo es el principal: `prompt`, `json`, `text` o `score`.
+ */
+export const project = pgTable(
+  "project",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    toolSlug: text("tool_slug").notNull(),
+    toolTitle: text("tool_title").notNull(),
+    title: text("title").notNull(),
+    kind: text("kind").default("prompt").notNull(),
+    prompt: text("prompt"),
+    resultJson: jsonb("result_json"),
+    score: integer("score"),
+    answers: jsonb("answers"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("project_ownerId_idx").on(table.ownerId),
+    index("project_toolSlug_idx").on(table.toolSlug),
+    index("project_createdAt_idx").on(table.createdAt),
+  ],
+);
+
+// Relaciones de dominio (opcionales para consultas, útiles para `db.query`).
+export const clientRelations = relations(client, ({ one, many }) => ({
+  owner: one(user, { fields: [client.ownerId], references: [user.id] }),
+  contacts: many(contact),
+}));
+
+export const contactRelations = relations(contact, ({ one }) => ({
+  owner: one(user, { fields: [contact.ownerId], references: [user.id] }),
+  client: one(client, {
+    fields: [contact.clientId],
+    references: [client.id],
+  }),
+}));
+
+export const campaignRelations = relations(campaign, ({ one }) => ({
+  owner: one(user, { fields: [campaign.ownerId], references: [user.id] }),
+}));
+
+export const activityLogRelations = relations(activityLog, ({ one }) => ({
+  owner: one(user, { fields: [activityLog.ownerId], references: [user.id] }),
+}));
+
+export const webhookRelations = relations(webhook, ({ one }) => ({
+  owner: one(user, { fields: [webhook.ownerId], references: [user.id] }),
+}));
+
+export const projectRelations = relations(project, ({ one }) => ({
+  owner: one(user, { fields: [project.ownerId], references: [user.id] }),
+}));

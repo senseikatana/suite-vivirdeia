@@ -16,6 +16,7 @@ export function createOllamaDriver(env: ToolEnv): ProviderDriver {
 
   return {
     provider: "ollama",
+    defaultModel,
     async complete(messages: ChatMessage[], opts) {
       const model = opts.model ?? defaultModel;
 

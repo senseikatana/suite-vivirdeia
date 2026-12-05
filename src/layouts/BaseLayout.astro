@@ -1,0 +1,205 @@
+---
+import { ClientRouter } from "astro:transitions";
+import SignOutButton from "@/components/SignOutButton.vue";
+import ThemeToggle from "@/components/ThemeToggle.vue";
+import { listToolDefinitions } from "@/lib/server/tools";
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Ruta activa para resaltar el enlace del sidebar. */
+  active?: string;
+}
+
+const {
+  title = "Mi Suite",
+  description = "Suite de herramientas de IA para tu negocio",
+  active = "/",
+} = Astro.props;
+
+const tools = listToolDefinitions();
+const user = Astro.locals.user;
+
+/** Agrupa el catálogo por categoría preservando el orden del registry. */
+const grouped = tools.reduce<Record<string, typeof tools>>((acc, tool) => {
+  (acc[tool.category] ??= []).push(tool);
+  return acc;
+}, {});
+
+const nav = [
+  { href: "/", label: "Dashboard", icon: "◧" },
+  { href: "/assistant", label: "Asistente", icon: "✦" },
+  { href: "/projects", label: "Proyectos", icon: "▤" },
+  { href: "/clients", label: "Clientes", icon: "◉" },
+  { href: "/contacts", label: "Contactos", icon: "◎" },
+  { href: "/campaigns", label: "Campañas", icon: "◇" },
+  { href: "/mi-actividad", label: "Mi actividad", icon: "≡" },
+  { href: "/settings", label: "Ajustes", icon: "⚙" },
+];
+
+const isActive = (href: string) =>
+  href === "/" ? active === "/" : active.startsWith(href);
+---
+
+<!doctype html>
+<html lang="es" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content={description} />
+    <title>{title} · Mi Suite</title>
+    <ClientRouter />
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem("theme") || "system";
+          const dark =
+            saved === "dark" ||
+            (saved === "system" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch {
+          /* sin localStorage: se queda el tema por defecto */
+        }
+      })();
+    </script>
+  </head>
+  <body class="min-h-full antialiased">
+    <div class="flex min-h-screen">
+      <!-- Sidebar -->
+      <aside
+        class="hidden w-64 shrink-0 flex-col border-r border-border bg-card lg:flex"
+      >
+        <div class="flex h-16 items-center gap-2 border-b border-border px-5">
+          <span
+            class="grid h-8 w-8 place-items-center rounded-lg bg-primary font-mono text-sm font-bold text-primary-foreground"
+            >S</span
+          >
+          <span class="text-sm font-semibold tracking-tight">Mi Suite</span>
+        </div>
+
+        <nav class="flex-1 space-y-6 overflow-y-auto p-3">
+          <div>
+            <p
+              class="px-3 pb-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground"
+            >
+              Panel
+            </p>
+            <ul class="space-y-0.5">
+              {
+                nav.map((item) => (
+                  <li>
+                    <a
+                      href={item.href}
+                      class:list={[
+                        "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors",
+                        isActive(item.href)
+                          ? "bg-accent font-medium text-accent-foreground"
+                          : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                      ]}
+                    >
+                      <span class="w-4 text-center opacity-70" aria-hidden="true">
+                        {item.icon}
+                      </span>
+                      {item.label}
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+
+          {
+            Object.entries(grouped).map(([category, items]) => (
+              <div>
+                <p class="px-3 pb-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                  {category}
+                </p>
+                <ul class="space-y-0.5">
+                  {items.map((tool) => (
+                    <li>
+                      <a
+                        href={`/tools/${tool.slug}`}
+                        class:list={[
+                          "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors",
+                          isActive(`/tools/${tool.slug}`)
+                            ? "bg-accent font-medium text-accent-foreground"
+                            : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                        ]}
+                      >
+                        <span class="w-4 text-center" aria-hidden="true">
+                          {tool.icon}
+                        </span>
+                        <span class="truncate">{tool.title}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          }
+        </nav>
+
+        {
+          user && (
+            <div class="border-t border-border p-3">
+              <a
+                href="/settings"
+                class="flex items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-accent"
+                title="Ajustes de la cuenta"
+              >
+                <span class="grid h-8 w-8 place-items-center rounded-full bg-muted text-xs font-semibold uppercase">
+                  {user.name?.slice(0, 1) || user.email.slice(0, 1)}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-sm font-medium">{user.name || user.email}</p>
+                  <p class="truncate text-xs text-muted-foreground">{user.email}</p>
+                </div>
+                <span class="text-muted-foreground" aria-hidden="true">⚙</span>
+              </a>
+              <div class="mt-1">
+                <SignOutButton client:idle />
+              </div>
+            </div>
+          )
+        }
+      </aside>
+
+      <!-- Contenido -->
+      <div class="flex min-w-0 flex-1 flex-col">
+        <header
+          class="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b border-border bg-background/80 px-4 backdrop-blur lg:px-8"
+        >
+          <div class="flex items-center gap-3 lg:hidden">
+            <span
+              class="grid h-8 w-8 place-items-center rounded-lg bg-primary font-mono text-sm font-bold text-primary-foreground"
+              >S</span
+            >
+            <span class="text-sm font-semibold">Mi Suite</span>
+          </div>
+          <div class="hidden text-sm text-muted-foreground lg:block">
+            {user ? `Hola, ${user.name || user.email}` : "Bienvenido"}
+          </div>
+          <div class="flex items-center gap-2">
+            <ThemeToggle client:idle />
+            <a
+              href="/tools/catalog"
+              class="rounded-md border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
+            >
+              Ver herramientas
+            </a>
+          </div>
+        </header>
+
+        <main class="flex-1 px-4 py-6 lg:px-8 lg:py-8">
+          <div class="mx-auto w-full max-w-6xl">
+            <slot />
+          </div>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

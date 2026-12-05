@@ -1,0 +1,41 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import DataTable from "@/components/DataTable.vue";
+import type { DataColumn } from "@/lib/data-table";
+import { listCrm } from "@/lib/server/crm";
+import { getEnv } from "@/lib/server/env";
+
+const env = getEnv(Astro.locals);
+const userId = Astro.locals.user?.id;
+
+const rows = userId ? await listCrm(env, userId, "campaigns") : [];
+
+const columns: DataColumn[] = [
+  { key: "name", label: "Nombre", required: true },
+  {
+    key: "channel",
+    label: "Canal",
+    type: "select",
+    options: ["email", "ads", "social", "seo", "contenido"],
+  },
+  {
+    key: "status",
+    label: "Estado",
+    type: "select",
+    options: ["borrador", "activa", "pausada", "finalizada"],
+  },
+  { key: "budget", label: "Presupuesto" },
+  { key: "notes", label: "Notas", type: "textarea" },
+];
+---
+
+<BaseLayout title="Campañas" active="/campaigns">
+  <DataTable
+    client:load
+    table="campaigns"
+    title="Campañas"
+    empty-label="Todavía no hay campañas. Crea la primera."
+    columns={columns}
+    rows={rows}
+  />
+</BaseLayout>

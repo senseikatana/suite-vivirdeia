@@ -1,0 +1,37 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import DataTable from "@/components/DataTable.vue";
+import type { DataColumn } from "@/lib/data-table";
+import { listCrm } from "@/lib/server/crm";
+import { getEnv } from "@/lib/server/env";
+
+const env = getEnv(Astro.locals);
+const userId = Astro.locals.user?.id;
+
+const rows = userId ? await listCrm(env, userId, "clients") : [];
+
+const columns: DataColumn[] = [
+  { key: "name", label: "Nombre", required: true },
+  { key: "company", label: "Empresa" },
+  { key: "email", label: "Email" },
+  { key: "phone", label: "Teléfono" },
+  {
+    key: "status",
+    label: "Estado",
+    type: "select",
+    options: ["activo", "prospecto", "inactivo"],
+  },
+  { key: "notes", label: "Notas", type: "textarea" },
+];
+---
+
+<BaseLayout title="Clientes" active="/clients">
+  <DataTable
+    client:load
+    table="clients"
+    title="Clientes"
+    empty-label="Todavía no hay clientes. Añade el primero."
+    columns={columns}
+    rows={rows}
+  />
+</BaseLayout>

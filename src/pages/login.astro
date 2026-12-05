@@ -1,0 +1,26 @@
+---
+import AuthLayout from "@/layouts/AuthLayout.astro";
+import AuthForm from "@/components/AuthForm.vue";
+
+if (Astro.locals.user) {
+  return Astro.redirect("/");
+}
+---
+
+<AuthLayout title="Entrar">
+  <h1 class="text-2xl font-semibold tracking-tight">Bienvenido de nuevo</h1>
+  <p class="mt-1 text-sm text-muted-foreground">
+    Entra para acceder a tu panel y a tus herramientas.
+  </p>
+
+  <div class="mt-6">
+    <AuthForm client:load mode="login" />
+  </div>
+
+  <p class="mt-6 text-center text-sm text-muted-foreground">
+    ¿No tienes cuenta?
+    <a href="/register" class="font-medium text-foreground underline-offset-4 hover:underline">
+      Crear una
+    </a>
+  </p>
+</AuthLayout>
