@@ -46,12 +46,14 @@ function newValue(key: string): string {
 }
 
 function setDraft(key: string, event: Event) {
-  const target = event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+  const target = event.target as
+    HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
   draft[key] = target?.value ?? "";
 }
 
 function setNew(key: string, event: Event) {
-  const target = event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+  const target = event.target as
+    HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
   newRow[key] = target?.value ?? "";
 }
 
@@ -76,7 +78,10 @@ async function request(
     credentials: "include",
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  const data = (await res.json().catch(() => null)) as Record<
+    string,
+    unknown
+  > | null;
   if (!res.ok) {
     throw new Error((data?.error as string) ?? `Error HTTP ${res.status}`);
   }
@@ -182,9 +187,7 @@ const inputClass =
         <p class="text-sm text-muted-foreground">
           {{ items.length }}
           {{
-            items.length === 1
-              ? t("common.records")
-              : t("common.recordsPlural")
+            items.length === 1 ? t("common.records") : t("common.recordsPlural")
           }}
         </p>
       </div>
@@ -211,21 +214,17 @@ const inputClass =
     </p>
 
     <!-- Formulario de creación -->
-    <div
-      v-if="showCreate"
-      class="rounded-xl border border-border bg-card p-4"
-    >
+    <div v-if="showCreate" class="rounded-xl border border-border bg-card p-4">
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <label
           v-for="column in columns"
           :key="column.key"
           class="block text-sm"
         >
-          <span class="mb-1 block text-xs font-medium text-muted-foreground">{{ column.label }}
-            <span
-              v-if="column.required"
-              class="text-destructive"
-            >*</span></span>
+          <span class="mb-1 block text-xs font-medium text-muted-foreground"
+            >{{ column.label }}
+            <span v-if="column.required" class="text-destructive">*</span></span
+          >
           <select
             v-if="column.type === 'select'"
             :value="newValue(column.key)"
@@ -254,7 +253,7 @@ const inputClass =
             type="text"
             :class="inputClass"
             @input="setNew(column.key, $event)"
-          >
+          />
         </label>
       </div>
       <div class="mt-3 flex justify-end gap-2">
@@ -322,9 +321,7 @@ const inputClass =
                     :class="inputClass"
                     @change="setDraft(column.key, $event)"
                   >
-                    <option value="">
-                      —
-                    </option>
+                    <option value="">—</option>
                     <option
                       v-for="option in column.options ?? []"
                       :key="option"
@@ -346,12 +343,9 @@ const inputClass =
                     type="text"
                     :class="inputClass"
                     @input="setDraft(column.key, $event)"
-                  >
+                  />
                 </template>
-                <span
-                  v-else
-                  class="block max-w-[22rem] truncate"
-                >
+                <span v-else class="block max-w-[22rem] truncate">
                   {{ cellValue(row, column.key) || "—" }}
                 </span>
               </td>
@@ -376,10 +370,7 @@ const inputClass =
                     {{ t("common.cancel") }}
                   </button>
                 </div>
-                <div
-                  v-else
-                  class="inline-flex gap-1"
-                >
+                <div v-else class="inline-flex gap-1">
                   <button
                     type="button"
                     class="rounded-md border border-border px-2.5 py-1 text-xs hover:bg-accent"

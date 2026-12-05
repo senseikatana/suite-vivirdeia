@@ -4,11 +4,7 @@ import DataTable from "@/components/DataTable.vue";
 import type { DataColumn } from "@/lib/data-table";
 import { listCrm } from "@/lib/server/crm";
 import { getEnv } from "@/lib/server/env";
-import {
-  createTranslator,
-  defaultLocale,
-  getMessages,
-} from "@/i18n";
+import { createTranslator, defaultLocale, getMessages } from "@/i18n";
 
 const locale = Astro.locals.locale ?? defaultLocale;
 const t = createTranslator(locale);

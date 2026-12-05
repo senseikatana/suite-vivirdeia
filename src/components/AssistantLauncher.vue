@@ -71,16 +71,8 @@ onBeforeUnmount(() => {
       :aria-label="open ? t('common.close') : t('assistant.heading')"
       @click="toggle"
     >
-      <X
-        v-if="open"
-        class="h-5 w-5"
-        aria-hidden="true"
-      />
-      <Sparkles
-        v-else
-        class="h-5 w-5"
-        aria-hidden="true"
-      />
+      <X v-if="open" class="h-5 w-5" aria-hidden="true" />
+      <Sparkles v-else class="h-5 w-5" aria-hidden="true" />
     </button>
 
     <section
@@ -97,10 +89,7 @@ onBeforeUnmount(() => {
           <span
             class="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground"
           >
-            <Sparkles
-              class="h-4 w-4"
-              aria-hidden="true"
-            />
+            <Sparkles class="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
             <p class="text-sm font-semibold">
@@ -117,10 +106,7 @@ onBeforeUnmount(() => {
           :aria-label="t('common.close')"
           @click="close"
         >
-          <X
-            class="h-4 w-4"
-            aria-hidden="true"
-          />
+          <X class="h-4 w-4" aria-hidden="true" />
         </button>
       </header>
 

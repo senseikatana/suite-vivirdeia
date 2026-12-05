@@ -34,9 +34,9 @@ const props = withDefaults(
     messages?: unknown;
     locale?: string;
     brand?: string;
-    whatsapp?: string | null;
+    telegram?: string | null;
   }>(),
-  { messages: undefined, locale: "es", brand: "Mi Suite", whatsapp: null },
+  { messages: undefined, locale: "es", brand: "Mi Suite", telegram: null },
 );
 
 const t = (key: string, params?: Record<string, string | number>) =>
@@ -267,10 +267,7 @@ onBeforeUnmount(() => {
       ref="scroller"
       class="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6"
     >
-      <div
-        v-if="booting"
-        class="text-sm text-muted-foreground"
-      >
+      <div v-if="booting" class="text-sm text-muted-foreground">
         {{ t("common.loading") }}
       </div>
 
@@ -310,10 +307,7 @@ onBeforeUnmount(() => {
             class="markdown-body text-sm leading-relaxed"
             v-html="renderMarkdown(message.content)"
           />
-          <p
-            v-else
-            class="whitespace-pre-wrap break-words"
-          >
+          <p v-else class="whitespace-pre-wrap break-words">
             {{ message.content }}
           </p>
         </div>
@@ -365,13 +359,13 @@ onBeforeUnmount(() => {
           type="text"
           :placeholder="t('support.name')"
           class="rounded-md border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring"
-        >
+        />
         <input
           v-model="contactEmail"
           type="email"
           :placeholder="t('support.email')"
           class="rounded-md border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring"
-        >
+        />
       </div>
       <div class="mt-2 flex justify-end gap-2">
         <button
@@ -423,10 +417,7 @@ onBeforeUnmount(() => {
           :aria-label="t('support.send')"
           @click="send"
         >
-          <Send
-            class="h-4 w-4"
-            aria-hidden="true"
-          />
+          <Send class="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
@@ -437,10 +428,7 @@ onBeforeUnmount(() => {
           :disabled="loading || waiting || closed"
           @click="requestHuman"
         >
-          <UserRound
-            class="h-3.5 w-3.5"
-            aria-hidden="true"
-          />
+          <UserRound class="h-3.5 w-3.5" aria-hidden="true" />
           {{ t("support.talkToHuman") }}
         </button>
         <button
@@ -460,13 +448,13 @@ onBeforeUnmount(() => {
           {{ t("support.newConversation") }}
         </button>
         <a
-          v-if="whatsapp"
-          :href="whatsapp"
+          v-if="telegram"
+          :href="telegram"
           target="_blank"
           rel="noopener noreferrer"
           class="ml-auto text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
         >
-          {{ t("common.whatsapp") }} →
+          {{ t("common.telegram") }} →
         </a>
       </div>
 

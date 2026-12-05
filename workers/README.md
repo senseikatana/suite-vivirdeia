@@ -1,38 +1,30 @@
-# Backend — Hono en Cloudflare Workers
+# `workers/` — motor backend compartido
 
-Worker de backend: autenticación (Better Auth), base de datos (Neon/Drizzle) e
-IA (cliente modular). El frontend Astro lo consume vía HTTP.
+Esta carpeta ya **no** es un Worker independiente ni tiene su propio
+`package.json`, `node_modules` o lockfile. Es el módulo de servidor que importa
+la app Astro mediante el alias `@workers/*`:
 
-## Rutas
+- `src/db/` — esquema Drizzle y cliente Neon.
+- `src/auth/` — Better Auth.
+- `src/lib/ai/` — cliente modular de IA y proveedores.
+- `src/lib/tools/` — registry y definiciones de herramientas.
+- `src/lib/{assistant,context,knowledge,prompt}/` — prompts y RAG.
+- `src/lib/crypto.ts` — HMAC y AES-256-GCM.
+- `test/` — tests de `bun test`.
+- `drizzle/` — migraciones (ignoradas por git).
+- `drizzle.config.ts` y `better-auth.config.ts` — configuración de las CLI.
 
-| Método   | Ruta                   | Protegida | Descripción                          |
-| :------- | :--------------------- | :-------- | :----------------------------------- |
-| GET      | `/api/health`          | no        | health check                         |
-| GET/POST | `/api/auth/*`          | —         | Better Auth (session, sign-in/up...) |
-| GET      | `/api/tools`           | no        | catálogo (metadata + preguntas)      |
-| POST     | `/api/tools/:slug/run` | **sí**    | ejecuta una herramienta              |
+Las dependencias se resuelven desde el `node_modules` de la raíz. Todos los
+comandos se ejecutan **desde la raíz**:
 
-## Setup (desde `workers/`)
-
-```sh
-bun install
-bun add hono better-auth drizzle-orm @neondatabase/serverless
-bun add -d wrangler @cloudflare/workers-types drizzle-kit typescript dotenv
-
-cp .dev.vars.example .dev.vars
-cp .env.example .env
-bun run cf-typegen
-bun run auth:generate
+```bash
+bun run db:generate
+bun run db:migrate
 bun run db:push
-bun run dev
+bun run auth:generate
+bun run typecheck:worker
+bun test
 ```
 
-## Notas de implementación
-
-- **Driver HTTP de Neon** (`drizzle-orm/neon-http`): funciona en Workers sin
-  sockets TCP. Para transacciones interactivas se migraría a Hyperdrive/`pg`.
-- **Better Auth** se instancia por env y se cachea por secreto (ver
-  `src/auth/index.ts`). El adaptador se importa de `better-auth/adapters/drizzle`
-  (si tu versión usa `@better-auth/drizzle-adapter`, ajusta el import).
-- **`completeJson<T>()`** garantiza salida JSON con extracción tolerante y
-  reintento correctivo. Úsalo en cada `run()` de herramienta.
+El Worker de producción es la propia app Astro (`dist-worker/`), configurada en
+`astro.config.cloudflare.mjs` y `wrangler.ssr.jsonc`.

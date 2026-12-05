@@ -19,7 +19,7 @@ function toBase64(buf: ArrayBuffer | Uint8Array): string {
   return btoa(bin);
 }
 
-function fromBase64(str: string): Uint8Array {
+function fromBase64(str: string): Uint8Array<ArrayBuffer> {
   const bin = atob(str);
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);

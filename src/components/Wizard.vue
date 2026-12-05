@@ -303,7 +303,8 @@ async function copyResult() {
         <span
           class="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border bg-card text-xl"
           aria-hidden="true"
-        >{{ tool.icon }}</span>
+          >{{ tool.icon }}</span
+        >
         <div>
           <p
             class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
@@ -330,10 +331,7 @@ async function copyResult() {
     </header>
 
     <!-- Resultado -->
-    <section
-      v-if="showResult"
-      class="space-y-4"
-    >
+    <section v-if="showResult" class="space-y-4">
       <div
         v-if="typeof result?.score === 'number'"
         class="flex items-center gap-3 rounded-xl border border-border bg-card p-4"
@@ -372,10 +370,7 @@ async function copyResult() {
         </p>
       </div>
 
-      <div
-        v-if="guidance"
-        class="grid gap-3 md:grid-cols-3"
-      >
+      <div v-if="guidance" class="grid gap-3 md:grid-cols-3">
         <div class="rounded-xl border border-border bg-card p-4">
           <p
             class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
@@ -388,10 +383,7 @@ async function copyResult() {
               :key="index"
               class="flex gap-2"
             >
-              <span
-                class="text-muted-foreground"
-                aria-hidden="true"
-              >→</span>
+              <span class="text-muted-foreground" aria-hidden="true">→</span>
               <span>{{ item }}</span>
             </li>
           </ul>
@@ -408,10 +400,7 @@ async function copyResult() {
               :key="index"
               class="flex gap-2"
             >
-              <span
-                class="text-muted-foreground"
-                aria-hidden="true"
-              >·</span>
+              <span class="text-muted-foreground" aria-hidden="true">·</span>
               <span>{{ item }}</span>
             </li>
           </ul>
@@ -428,10 +417,7 @@ async function copyResult() {
               :key="index"
               class="flex gap-2"
             >
-              <span
-                class="text-muted-foreground"
-                aria-hidden="true"
-              >!</span>
+              <span class="text-muted-foreground" aria-hidden="true">!</span>
               <span>{{ item }}</span>
             </li>
           </ul>
@@ -445,7 +431,8 @@ async function copyResult() {
           <div class="flex items-center gap-3">
             <span
               class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
-            >{{ t("wizard.result") }}</span>
+              >{{ t("wizard.result") }}</span
+            >
             <div
               v-if="hasMarkdown"
               class="flex overflow-hidden rounded-md border border-border"
@@ -495,7 +482,7 @@ async function copyResult() {
         <pre
           v-else
           class="max-h-[65vh] overflow-auto whitespace-pre-wrap break-words p-4 text-sm leading-relaxed"
-        >{{ formattedResult }}</pre>
+          >{{ formattedResult }}</pre>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -524,10 +511,7 @@ async function copyResult() {
     </section>
 
     <!-- Wizard -->
-    <section
-      v-else
-      class="space-y-5"
-    >
+    <section v-else class="space-y-5">
       <div>
         <div
           class="mb-1 flex items-center justify-between text-xs text-muted-foreground"
@@ -543,16 +527,10 @@ async function copyResult() {
         </div>
       </div>
 
-      <div
-        v-if="current"
-        class="rounded-xl border border-border bg-card p-5"
-      >
+      <div v-if="current" class="rounded-xl border border-border bg-card p-5">
         <label class="block text-base font-medium">
           {{ current.label }}
-          <span
-            v-if="current.required"
-            class="text-destructive"
-          >*</span>
+          <span v-if="current.required" class="text-destructive">*</span>
         </label>
         <p
           v-if="current.description"
@@ -570,7 +548,7 @@ async function copyResult() {
             :placeholder="current.placeholder"
             class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
             @input="setText(current.id, $event)"
-          >
+          />
 
           <!-- textarea -->
           <textarea
@@ -595,11 +573,8 @@ async function copyResult() {
               :step="current.step ?? 1"
               class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
               @input="setNumber(current.id, $event)"
-            >
-            <span
-              v-if="current.unit"
-              class="text-sm text-muted-foreground"
-            >{{
+            />
+            <span v-if="current.unit" class="text-sm text-muted-foreground">{{
               current.unit
             }}</span>
           </div>
@@ -625,7 +600,8 @@ async function copyResult() {
               <span
                 v-if="option.hint"
                 class="mt-0.5 block text-xs text-muted-foreground"
-              >{{ option.hint }}</span>
+                >{{ option.hint }}</span
+              >
             </button>
           </div>
 
@@ -650,7 +626,8 @@ async function copyResult() {
               <span
                 v-if="option.hint"
                 class="mt-0.5 block text-xs text-muted-foreground"
-              >{{ option.hint }}</span>
+                >{{ option.hint }}</span
+              >
             </button>
           </div>
 
@@ -664,15 +641,13 @@ async function copyResult() {
             <span
               class="grid h-5 w-5 place-items-center rounded border border-border text-xs"
               :class="isOn(current.id) ? 'bg-foreground text-background' : ''"
-            >{{ isOn(current.id) ? "✓" : "" }}</span>
+              >{{ isOn(current.id) ? "✓" : "" }}</span
+            >
             {{ isOn(current.id) ? t("common.yes") : t("common.no") }}
           </button>
         </div>
 
-        <p
-          v-if="fieldError(current)"
-          class="mt-2 text-xs text-destructive"
-        >
+        <p v-if="fieldError(current)" class="mt-2 text-xs text-destructive">
           {{ fieldError(current) }}
         </p>
       </div>
@@ -684,10 +659,7 @@ async function copyResult() {
         {{ error }}
       </p>
 
-      <p
-        v-else-if="canGenerateNow"
-        class="text-xs text-muted-foreground"
-      >
+      <p v-else-if="canGenerateNow" class="text-xs text-muted-foreground">
         {{ t("wizard.minEnough") }}
       </p>
 

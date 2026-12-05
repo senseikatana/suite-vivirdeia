@@ -23,8 +23,18 @@ const error = ref<string | null>(null);
 const notice = ref<string | null>(null);
 
 const themes = [
-  { value: "light" as const, label: t("theme.light"), hint: t("theme.lightHint"), icon: Sun },
-  { value: "dark" as const, label: t("theme.dark"), hint: t("theme.darkHint"), icon: Moon },
+  {
+    value: "light" as const,
+    label: t("theme.light"),
+    hint: t("theme.lightHint"),
+    icon: Sun,
+  },
+  {
+    value: "dark" as const,
+    label: t("theme.dark"),
+    hint: t("theme.darkHint"),
+    icon: Moon,
+  },
   {
     value: "system" as const,
     label: t("theme.system"),
@@ -138,11 +148,7 @@ const inputClass =
           <span class="mb-1 block text-xs font-medium text-muted-foreground">{{
             t("settings.name")
           }}</span>
-          <input
-            v-model="name"
-            type="text"
-            :class="inputClass"
-          >
+          <input v-model="name" type="text" :class="inputClass" />
         </label>
         <label class="block text-sm">
           <span class="mb-1 block text-xs font-medium text-muted-foreground">{{
@@ -154,7 +160,7 @@ const inputClass =
             disabled
             :class="inputClass"
             class="opacity-60"
-          >
+          />
         </label>
       </div>
 

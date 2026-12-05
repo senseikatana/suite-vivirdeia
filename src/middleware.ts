@@ -14,7 +14,7 @@ const PUBLIC_PREFIXES = [
   "/api/auth",
   "/api/health",
   "/api/public",
-  "/api/whatsapp",
+  "/api/telegram",
   "/_astro",
   "/_image",
   "/@vite",

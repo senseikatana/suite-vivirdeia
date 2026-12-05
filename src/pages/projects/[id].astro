@@ -4,7 +4,12 @@ import CopyButton from "@/components/CopyButton.vue";
 import { getProject } from "@/lib/server/projects";
 import { getEnv } from "@/lib/server/env";
 import { renderMarkdown } from "@/lib/server/markdown";
-import { createTranslator, defaultLocale, formatDate, localizePath } from "@/i18n";
+import {
+  createTranslator,
+  defaultLocale,
+  formatDate,
+  localizePath,
+} from "@/i18n";
 
 const locale = Astro.locals.locale ?? defaultLocale;
 const t = createTranslator(locale);

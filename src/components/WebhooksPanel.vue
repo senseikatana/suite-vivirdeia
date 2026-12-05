@@ -17,7 +17,9 @@ const props = withDefaults(
 
 const t = (key: string) => translate(props.messages, key);
 const locale =
-  typeof document === "undefined" ? "es" : document.documentElement.lang || "es";
+  typeof document === "undefined"
+    ? "es"
+    : document.documentElement.lang || "es";
 const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
 
 const items = ref<WebhookItem[]>([...props.webhooks]);
@@ -44,9 +46,10 @@ async function create() {
       credentials: "include",
       body: JSON.stringify({ action: "create", url: value }),
     });
-    const data = (await res.json().catch(() => null)) as
-      | { webhook?: WebhookItem; error?: string }
-      | null;
+    const data = (await res.json().catch(() => null)) as {
+      webhook?: WebhookItem;
+      error?: string;
+    } | null;
     if (!res.ok || !data?.webhook) {
       throw new Error(data?.error ?? `Error HTTP ${res.status}`);
     }
@@ -74,9 +77,10 @@ async function toggle(item: WebhookItem) {
         active: !item.active,
       }),
     });
-    const data = (await res.json().catch(() => null)) as
-      | { webhook?: WebhookItem; error?: string }
-      | null;
+    const data = (await res.json().catch(() => null)) as {
+      webhook?: WebhookItem;
+      error?: string;
+    } | null;
     if (!res.ok || !data?.webhook) {
       throw new Error(data?.error ?? `Error HTTP ${res.status}`);
     }
@@ -136,7 +140,7 @@ const inputClass =
           :class="inputClass"
           class="max-w-xl flex-1"
           @keyup.enter="create"
-        >
+        />
         <button
           type="button"
           class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
@@ -165,13 +169,19 @@ const inputClass =
       <table class="w-full border-collapse text-sm">
         <thead>
           <tr class="border-b border-border bg-card text-left">
-            <th class="px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+            <th
+              class="px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground"
+            >
               {{ t("webhooks.url") }}
             </th>
-            <th class="px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+            <th
+              class="px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground"
+            >
               {{ t("webhooks.status") }}
             </th>
-            <th class="whitespace-nowrap px-4 py-2.5 text-right font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+            <th
+              class="whitespace-nowrap px-4 py-2.5 text-right font-mono text-[11px] uppercase tracking-wider text-muted-foreground"
+            >
               {{ t("webhooks.actions") }}
             </th>
           </tr>
@@ -194,7 +204,9 @@ const inputClass =
               <p class="break-all font-medium">
                 {{ item.url }}
               </p>
-              <p class="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+              <p
+                class="font-mono text-[10px] uppercase tracking-wider text-muted-foreground"
+              >
                 {{ dateFmt.format(new Date(item.createdAt)) }}
                 <span v-if="item.lastStatus">
                   ·
@@ -226,7 +238,9 @@ const inputClass =
                   :disabled="busy"
                   @click="toggle(item)"
                 >
-                  {{ item.active ? t("webhooks.pause") : t("webhooks.activate") }}
+                  {{
+                    item.active ? t("webhooks.pause") : t("webhooks.activate")
+                  }}
                 </button>
                 <button
                   type="button"

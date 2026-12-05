@@ -13,7 +13,7 @@ import {
 } from "./conversations";
 import type { ServerEnv } from "./env";
 import { runSupportAssistant, wantsHuman } from "./support-assistant";
-import { sendWhatsAppText } from "./whatsapp";
+import { sendTelegramText } from "./telegram";
 
 export interface PublicMessage {
   id: string;
@@ -210,11 +210,12 @@ export async function escalate(
   );
 }
 
-/** Entrante de WhatsApp: guarda, responde y deriva igual que la web. */
-export async function handleWhatsAppMessage(
+/** Entrante de Telegram: guarda, responde y deriva igual que la web. */
+export async function handleTelegramMessage(
   env: ServerEnv,
   input: {
     ownerId: string;
+    /** `chat_id` de Telegram. */
     from: string;
     name: string | null;
     text: string;
@@ -224,9 +225,8 @@ export async function handleWhatsAppMessage(
 ): Promise<void> {
   const record = await findOrCreateConversation(env, {
     ownerId: input.ownerId,
-    channel: "whatsapp",
+    channel: "telegram",
     externalId: input.from,
-    visitorPhone: input.from,
     visitorName: input.name,
   });
 
@@ -239,7 +239,6 @@ export async function handleWhatsAppMessage(
     content: input.text,
     locale: input.locale,
     brand: input.brand,
-    phone: input.from,
   });
 
   const lastReply = conversation?.messages
@@ -249,9 +248,9 @@ export async function handleWhatsAppMessage(
     .at(-1);
 
   if (lastReply) {
-    await sendWhatsAppText(env, input.from, lastReply.content);
+    await sendTelegramText(env, input.from, lastReply.content);
   } else if (conversation?.status === "waiting") {
-    await sendWhatsAppText(
+    await sendTelegramText(
       env,
       input.from,
       "Te paso con una persona del equipo. En breve te respondemos por aquí.",

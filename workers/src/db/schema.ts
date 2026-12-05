@@ -301,7 +301,7 @@ export const knowledgeDoc = pgTable(
     sourceUrl: text("source_url"),
     tags: text("tags"),
     enabled: boolean("enabled").default(true).notNull(),
-    /** `private` (asistente interno) o `public` (ayuda web/WhatsApp). */
+    /** `private` (asistente interno) o `public` (ayuda web/Telegram). */
     visibility: text("visibility").default("private").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
@@ -316,9 +316,9 @@ export const knowledgeDoc = pgTable(
 );
 
 /**
- * Conversación de la ayuda pública (web o WhatsApp). El `ownerId` apunta al
+ * Conversación de la ayuda pública (web o Telegram). El `ownerId` apunta al
  * equipo que la atiende; el `externalId` identifica al visitante (uuid en web,
- * número E.164 en WhatsApp). `status` gobierna el escalado a una persona.
+ * `chat_id` en Telegram). `status` gobierna el escalado a una persona.
  */
 export const conversation = pgTable(
   "conversation",

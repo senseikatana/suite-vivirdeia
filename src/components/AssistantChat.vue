@@ -247,7 +247,7 @@ function reset() {
             v-model="useProject"
             type="checkbox"
             class="h-3.5 w-3.5 accent-foreground"
-          >
+          />
           AGENTS.md / README.md
         </label>
         <label
@@ -257,7 +257,7 @@ function reset() {
             v-model="useKnowledge"
             type="checkbox"
             class="h-3.5 w-3.5 accent-foreground"
-          >
+          />
           {{ t("nav.knowledge") }}
         </label>
         <button
@@ -283,10 +283,7 @@ function reset() {
             : 'max-h-[60vh] min-h-[22rem]'
       "
     >
-      <div
-        v-if="!hasConversation"
-        class="space-y-4"
-      >
+      <div v-if="!hasConversation" class="space-y-4">
         <p class="text-sm text-muted-foreground">
           {{ emptyHint }}
         </p>
@@ -405,12 +402,12 @@ function reset() {
         {{
           context.site.ok
             ? t("assistant.webRead", {
-              title: context.site.title,
-              chars: context.site.chars,
-            })
+                title: context.site.title,
+                chars: context.site.chars,
+              })
             : t("assistant.webFailed", {
-              error: context.site.error ?? "error",
-            })
+                error: context.site.error ?? "error",
+              })
         }}
       </span>
     </div>
@@ -431,7 +428,7 @@ function reset() {
           type="url"
           :placeholder="t('assistant.urlPlaceholder')"
           class="min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-ring"
-        >
+        />
         <span
           v-if="detectedUrl && !manualUrl"
           class="max-w-[16rem] truncate rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground"

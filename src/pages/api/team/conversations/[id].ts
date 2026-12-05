@@ -9,7 +9,7 @@ import {
   resolveSupportOwner,
   setConversationStatus,
 } from "@/lib/server/conversations";
-import { sendWhatsAppText } from "@/lib/server/whatsapp";
+import { sendTelegramText } from "@/lib/server/telegram";
 
 const BodySchema = z.object({
   action: z.enum(["take", "close", "reopen", "reply"]),
@@ -80,8 +80,8 @@ function createApp(locals: App.Locals) {
       if (record.status === "bot" || record.status === "waiting") {
         await setConversationStatus(c.env, record.id, "human");
       }
-      if (record.channel === "whatsapp") {
-        await sendWhatsAppText(c.env, record.externalId, text);
+      if (record.channel === "telegram") {
+        await sendTelegramText(c.env, record.externalId, text);
       }
     }
 
@@ -95,9 +95,7 @@ function createApp(locals: App.Locals) {
           createdAt: message.createdAt.toISOString(),
         })),
       },
-      whatsappConfigured: Boolean(
-        c.env.WHATSAPP_TOKEN && c.env.WHATSAPP_PHONE_NUMBER_ID,
-      ),
+      telegramConfigured: Boolean(c.env.TELEGRAM_BOT_TOKEN),
     });
   });
 

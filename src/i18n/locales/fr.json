@@ -82,7 +82,7 @@
     "optional": "facultatif",
     "channel": "Canal",
     "web": "Web",
-    "whatsapp": "WhatsApp",
+    "telegram": "Telegram",
     "email": "Email",
     "phone": "Téléphone",
     "created": "Créé",
@@ -503,7 +503,7 @@
     "visibility": "Visibilité",
     "visibilityPrivate": "Privé",
     "visibilityPublic": "Public",
-    "visibilityHint": "Les documents publics peuvent être utilisés dans l'aide web et sur WhatsApp.",
+    "visibilityHint": "Les documents publics peuvent être utilisés dans l'aide web et sur Telegram.",
     "publicBadge": "public",
     "privateBadge": "privé",
     "templateTitle": "Mon activité · informations de base",
@@ -529,7 +529,7 @@
     "visitor": "Visiteur",
     "channel": "Canal",
     "web": "Web",
-    "whatsapp": "WhatsApp",
+    "telegram": "Telegram",
     "handoff": "Motif du transfert",
     "handoffReason": "L'assistant n'a pas pu répondre à partir de la base de connaissances.",
     "replyPlaceholder": "Écrivez la réponse en tant que membre de l'équipe…",
@@ -547,7 +547,7 @@
     "phone": "Téléphone",
     "started": "Début",
     "lastMessage": "Dernier message",
-    "notConfigured": "WhatsApp n'est pas configuré. Vous pouvez traiter la conversation ici ; les réponses sont enregistrées dans l'historique.",
+    "notConfigured": "Telegram n'est pas configuré. Vous pouvez traiter la conversation ici ; les réponses sont enregistrées dans l'historique.",
     "backendError": "L'opération n'a pas pu être terminée.",
     "select": "Sélectionnez une conversation pour voir le détail.",
     "filter": "Filtrer par statut"
@@ -581,7 +581,6 @@
     "waiting": "En attente d'une personne…",
     "closed": "Cette conversation est fermée.",
     "contactRequired": "Laissez au moins un nom ou un email.",
-    "pageTitle": "Aide et contact",
-    "whatsappPrefill": "Bonjour, j'écris depuis le site. Pouvez-vous m'aider ?"
+    "pageTitle": "Aide et contact"
   }
 }

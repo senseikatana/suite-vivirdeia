@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import TeamInbox from "@/components/TeamInbox.vue";
-import { isWhatsAppConfigured } from "@/lib/server/whatsapp";
+import { isTelegramConfigured } from "@/lib/server/telegram";
 import { getEnv } from "@/lib/server/env";
 import {
   createTranslator,
@@ -21,16 +21,14 @@ if (!user) {
   return Astro.redirect(lp("/login"));
 }
 
-const whatsappReady = isWhatsAppConfigured(env);
+const telegramReady = isTelegramConfigured(env);
 ---
 
 <BaseLayout title={t("team.title")} active="/team">
   <div class="space-y-6">
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <p
-          class="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground"
-        >
+        <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
           {t("team.eyebrow")}
         </p>
         <h1 class="text-3xl font-semibold tracking-tight">
@@ -48,13 +46,11 @@ const whatsappReady = isWhatsAppConfigured(env);
       </a>
     </header>
 
-    {
-      !whatsappReady && (
-        <p class="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
-          {t("team.notConfigured")}
-        </p>
-      )
-    }
+    {!telegramReady && (
+      <p class="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+        {t("team.notConfigured")}
+      </p>
+    )}
 
     <TeamInbox
       client:load

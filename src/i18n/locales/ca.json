@@ -82,7 +82,7 @@
     "optional": "opcional",
     "channel": "Canal",
     "web": "Web",
-    "whatsapp": "WhatsApp",
+    "telegram": "Telegram",
     "email": "Email",
     "phone": "Telèfon",
     "created": "Creat",
@@ -503,7 +503,7 @@
     "visibility": "Visibilitat",
     "visibilityPrivate": "Privat",
     "visibilityPublic": "Públic",
-    "visibilityHint": "Els documents públics es poden fer servir a l'ajuda web i a WhatsApp.",
+    "visibilityHint": "Els documents públics es poden fer servir a l'ajuda web i a Telegram.",
     "publicBadge": "públic",
     "privateBadge": "privat",
     "templateTitle": "El meu negoci · informació base",
@@ -529,7 +529,7 @@
     "visitor": "Visitant",
     "channel": "Canal",
     "web": "Web",
-    "whatsapp": "WhatsApp",
+    "telegram": "Telegram",
     "handoff": "Motiu de la derivació",
     "handoffReason": "L'assistent no va poder respondre amb la base de coneixement.",
     "replyPlaceholder": "Escriu la resposta com a persona de l'equip…",
@@ -547,7 +547,7 @@
     "phone": "Telèfon",
     "started": "Inici",
     "lastMessage": "Últim missatge",
-    "notConfigured": "WhatsApp no està configurat. Pots atendre la conversa aquí; les respostes es guardaran a l'historial.",
+    "notConfigured": "Telegram no està configurat. Pots atendre la conversa aquí; les respostes es guardaran a l'historial.",
     "backendError": "No s'ha pogut completar l'operació.",
     "select": "Selecciona una conversa per veure'n el detall.",
     "filter": "Filtrar per estat"
@@ -581,7 +581,6 @@
     "waiting": "Esperant una persona…",
     "closed": "Aquesta conversa està tancada.",
     "contactRequired": "Deixa almenys un nom o un email.",
-    "pageTitle": "Ajuda i contacte",
-    "whatsappPrefill": "Hola, escric des de la web. Em podeu ajudar?"
+    "pageTitle": "Ajuda i contacte"
   }
 }

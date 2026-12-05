@@ -5,7 +5,7 @@ import { renderMarkdown } from "@/lib/markdown";
 import { translate } from "@/lib/translate";
 
 /**
- * Bandeja de equipo: conversaciones de la ayuda pública (web y WhatsApp).
+ * Bandeja de equipo: conversaciones de la ayuda pública (web y Telegram).
  * Permite tomar una conversación, responder como persona, cerrarla o
  * devolverla al bot. Se refresca sola mientras hay una seleccionada.
  */
@@ -57,7 +57,9 @@ const notice = ref<string | null>(null);
 let timer: number | null = null;
 
 const locale =
-  typeof document === "undefined" ? "es" : document.documentElement.lang || "es";
+  typeof document === "undefined"
+    ? "es"
+    : document.documentElement.lang || "es";
 const dateFmt = new Intl.DateTimeFormat(locale, {
   dateStyle: "medium",
   timeStyle: "short",
@@ -82,7 +84,7 @@ function statusLabel(status: string): string {
 }
 
 function channelLabel(channel: string): string {
-  return channel === "whatsapp" ? t("team.whatsapp") : t("team.web");
+  return channel === "telegram" ? t("team.telegram") : t("team.web");
 }
 
 function visitorLabel(item: {
@@ -91,7 +93,10 @@ function visitorLabel(item: {
   visitorPhone: string | null;
 }): string {
   return (
-    item.visitorName || item.visitorEmail || item.visitorPhone || t("team.anonymous")
+    item.visitorName ||
+    item.visitorEmail ||
+    item.visitorPhone ||
+    t("team.anonymous")
   );
 }
 
@@ -247,17 +252,14 @@ onBeforeUnmount(() => {
         "
         @click="filter = option"
       >
-        {{ t(`team.${option === 'all' ? 'all' : option}`) }}
+        {{ t(`team.${option === "all" ? "all" : option}`) }}
       </button>
       <button
         type="button"
         class="ml-auto inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         @click="loadList"
       >
-        <RefreshCw
-          class="h-3.5 w-3.5"
-          aria-hidden="true"
-        />
+        <RefreshCw class="h-3.5 w-3.5" aria-hidden="true" />
         {{ t("common.refresh") }}
       </button>
     </div>
@@ -278,16 +280,10 @@ onBeforeUnmount(() => {
     <div class="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <!-- Lista -->
       <div class="overflow-hidden rounded-xl border border-border bg-card">
-        <div
-          v-if="loading"
-          class="px-4 py-6 text-sm text-muted-foreground"
-        >
+        <div v-if="loading" class="px-4 py-6 text-sm text-muted-foreground">
           {{ t("team.loading") }}
         </div>
-        <div
-          v-else-if="filtered.length === 0"
-          class="px-4 py-8 text-center"
-        >
+        <div v-else-if="filtered.length === 0" class="px-4 py-8 text-center">
           <Inbox
             class="mx-auto h-6 w-6 text-muted-foreground"
             aria-hidden="true"
@@ -299,14 +295,8 @@ onBeforeUnmount(() => {
             {{ t("team.emptyText") }}
           </p>
         </div>
-        <ul
-          v-else
-          class="max-h-[32rem] divide-y divide-border overflow-y-auto"
-        >
-          <li
-            v-for="item in filtered"
-            :key="item.id"
-          >
+        <ul v-else class="max-h-[32rem] divide-y divide-border overflow-y-auto">
+          <li v-for="item in filtered" :key="item.id">
             <button
               type="button"
               class="block w-full px-3 py-3 text-left transition-colors hover:bg-accent/50"
@@ -429,17 +419,11 @@ onBeforeUnmount(() => {
                   class="markdown-body text-sm"
                   v-html="renderMarkdown(message.content)"
                 />
-                <p
-                  v-else
-                  class="whitespace-pre-wrap break-words"
-                >
+                <p v-else class="whitespace-pre-wrap break-words">
                   {{ message.content }}
                 </p>
               </div>
-              <p
-                v-else
-                class="mx-auto text-[11px] text-muted-foreground"
-              >
+              <p v-else class="mx-auto text-[11px] text-muted-foreground">
                 {{ message.content }}
               </p>
             </div>
@@ -463,10 +447,7 @@ onBeforeUnmount(() => {
                 :disabled="replyBusy || !draft.trim()"
                 @click="reply"
               >
-                <Send
-                  class="h-3.5 w-3.5"
-                  aria-hidden="true"
-                />
+                <Send class="h-3.5 w-3.5" aria-hidden="true" />
                 {{ replyBusy ? t("team.sending") : t("team.send") }}
               </button>
             </div>

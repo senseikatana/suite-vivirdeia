@@ -4,7 +4,7 @@ import { getDb } from "./db";
 import type { ServerEnv } from "./env";
 
 /** Canales de la ayuda pública. */
-export type Channel = "web" | "whatsapp";
+export type Channel = "web" | "telegram";
 
 /** Estados del escalado a una persona. */
 export type ConversationStatus = "bot" | "waiting" | "human" | "closed";

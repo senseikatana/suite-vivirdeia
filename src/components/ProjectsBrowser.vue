@@ -84,7 +84,9 @@ function kindLabel(kind: string): string {
 }
 
 const locale =
-  typeof document === "undefined" ? "es" : document.documentElement.lang || "es";
+  typeof document === "undefined"
+    ? "es"
+    : document.documentElement.lang || "es";
 const dateFmt = new Intl.DateTimeFormat(locale, {
   dateStyle: "medium",
   timeStyle: "short",
@@ -124,9 +126,10 @@ async function submitRename(item: ProjectItem) {
       credentials: "include",
       body: JSON.stringify({ title }),
     });
-    const data = (await res.json().catch(() => null)) as
-      | { project?: ProjectItem; error?: string }
-      | null;
+    const data = (await res.json().catch(() => null)) as {
+      project?: ProjectItem;
+      error?: string;
+    } | null;
     if (!res.ok || !data?.project) {
       throw new Error(data?.error ?? `Error HTTP ${res.status}`);
     }
@@ -178,25 +181,22 @@ const inputClass =
         :placeholder="t('projects.search')"
         :class="inputClass"
         class="max-w-xs"
-      >
-      <select
-        v-model="toolFilter"
-        :class="inputClass"
-        class="max-w-[14rem]"
-      >
+      />
+      <select v-model="toolFilter" :class="inputClass" class="max-w-[14rem]">
         <option value="">
           {{ t("projects.allTools") }}
         </option>
-        <option
-          v-for="tool in tools"
-          :key="tool.slug"
-          :value="tool.slug"
-        >
+        <option v-for="tool in tools" :key="tool.slug" :value="tool.slug">
           {{ tool.title }}
         </option>
       </select>
       <span class="text-xs text-muted-foreground">
-        {{ t("projects.count", { filtered: filtered.length, total: items.length }) }}
+        {{
+          t("projects.count", {
+            filtered: filtered.length,
+            total: items.length,
+          })
+        }}
       </span>
     </div>
 
@@ -228,10 +228,7 @@ const inputClass =
       </a>
     </div>
 
-    <ul
-      v-else
-      class="space-y-3"
-    >
+    <ul v-else class="space-y-3">
       <li
         v-for="item in filtered"
         :key="item.id"
@@ -245,7 +242,9 @@ const inputClass =
               >
                 {{ kindLabel(item.kind) }}
               </span>
-              <span class="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+              <span
+                class="font-mono text-[10px] uppercase tracking-wider text-muted-foreground"
+              >
                 {{ item.toolTitle }}
               </span>
               <span
@@ -264,7 +263,7 @@ const inputClass =
                 v-model="draftTitle"
                 :class="inputClass"
                 class="max-w-md"
-              >
+              />
               <button
                 type="button"
                 class="rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground disabled:opacity-40"
@@ -281,17 +280,16 @@ const inputClass =
                 {{ t("projects.cancel") }}
               </button>
             </div>
-            <h3
-              v-else
-              class="mt-1 font-medium leading-snug"
-            >
+            <h3 v-else class="mt-1 font-medium leading-snug">
               {{ item.title }}
             </h3>
 
             <p class="mt-1 line-clamp-2 text-xs text-muted-foreground">
               {{ excerpt(item) }}
             </p>
-            <p class="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+            <p
+              class="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground"
+            >
               {{ formatDate(item.createdAt) }}
             </p>
           </div>

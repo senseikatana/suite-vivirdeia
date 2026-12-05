@@ -23,7 +23,9 @@
       root.dataset.sidebar = saved === "collapsed" ? "collapsed" : "expanded";
       root.dataset.mobileSidebar = "closed";
 
-      for (const button of document.querySelectorAll("[data-sidebar-collapse]")) {
+      for (const button of document.querySelectorAll(
+        "[data-sidebar-collapse]",
+      )) {
         button.setAttribute(
           "aria-expanded",
           root.dataset.sidebar !== "collapsed" ? "true" : "false",

@@ -82,7 +82,7 @@
     "optional": "optional",
     "channel": "Channel",
     "web": "Web",
-    "whatsapp": "WhatsApp",
+    "telegram": "Telegram",
     "email": "Email",
     "phone": "Phone",
     "created": "Created",
@@ -503,7 +503,7 @@
     "visibility": "Visibility",
     "visibilityPrivate": "Private",
     "visibilityPublic": "Public",
-    "visibilityHint": "Public documents can be used on web support and WhatsApp.",
+    "visibilityHint": "Public documents can be used on web support and Telegram.",
     "publicBadge": "public",
     "privateBadge": "private",
     "templateTitle": "My business · base information",
@@ -529,7 +529,7 @@
     "visitor": "Visitor",
     "channel": "Channel",
     "web": "Web",
-    "whatsapp": "WhatsApp",
+    "telegram": "Telegram",
     "handoff": "Handoff reason",
     "handoffReason": "The assistant couldn't answer from the knowledge base.",
     "replyPlaceholder": "Write the reply as a team member…",
@@ -547,7 +547,7 @@
     "phone": "Phone",
     "started": "Started",
     "lastMessage": "Last message",
-    "notConfigured": "WhatsApp isn't configured. You can handle the conversation here; replies are saved to the transcript.",
+    "notConfigured": "Telegram isn't configured. You can handle the conversation here; replies are saved to the transcript.",
     "backendError": "The operation could not be completed.",
     "select": "Select a conversation to see the details.",
     "filter": "Filter by status"
@@ -581,7 +581,6 @@
     "waiting": "Waiting for a person…",
     "closed": "This conversation is closed.",
     "contactRequired": "Leave at least a name or an email.",
-    "pageTitle": "Help and contact",
-    "whatsappPrefill": "Hi, I'm writing from the website. Could you help me?"
+    "pageTitle": "Help and contact"
   }
 }

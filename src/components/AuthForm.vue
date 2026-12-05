@@ -57,9 +57,10 @@ async function submit() {
       body: JSON.stringify(body),
     });
 
-    const data = (await res.json().catch(() => null)) as
-      | { message?: string; error?: string }
-      | null;
+    const data = (await res.json().catch(() => null)) as {
+      message?: string;
+      error?: string;
+    } | null;
 
     if (!res.ok) {
       throw new Error(
@@ -77,15 +78,11 @@ async function submit() {
 </script>
 
 <template>
-  <form
-    class="space-y-4"
-    @submit.prevent="submit"
-  >
+  <form class="space-y-4" @submit.prevent="submit">
     <div v-if="isRegister">
-      <label
-        class="mb-1 block text-sm font-medium"
-        for="name"
-      >{{ t("auth.name") }}</label>
+      <label class="mb-1 block text-sm font-medium" for="name">{{
+        t("auth.name")
+      }}</label>
       <input
         id="name"
         v-model="form.name"
@@ -93,14 +90,13 @@ async function submit() {
         autocomplete="name"
         class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
         :placeholder="t('auth.namePlaceholder')"
-      >
+      />
     </div>
 
     <div>
-      <label
-        class="mb-1 block text-sm font-medium"
-        for="email"
-      >{{ t("auth.email") }}</label>
+      <label class="mb-1 block text-sm font-medium" for="email">{{
+        t("auth.email")
+      }}</label>
       <input
         id="email"
         v-model="form.email"
@@ -108,14 +104,13 @@ async function submit() {
         autocomplete="email"
         class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
         :placeholder="t('auth.emailPlaceholder')"
-      >
+      />
     </div>
 
     <div>
-      <label
-        class="mb-1 block text-sm font-medium"
-        for="password"
-      >{{ t("auth.password") }}</label>
+      <label class="mb-1 block text-sm font-medium" for="password">{{
+        t("auth.password")
+      }}</label>
       <input
         id="password"
         v-model="form.password"
@@ -123,7 +118,7 @@ async function submit() {
         :autocomplete="isRegister ? 'new-password' : 'current-password'"
         class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
         placeholder="••••••••"
-      >
+      />
     </div>
 
     <p

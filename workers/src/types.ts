@@ -1,14 +1,14 @@
 import type { ToolEnv } from "./lib/types";
 
 /**
- * Bindings del Worker: variables de entorno + secretos disponibles en `c.env`.
+ * Bindings del runtime: variables de entorno + secretos.
  *
  * `ToolEnv` (en `lib/types.ts`) declara las variables del cliente de IA
  * (OPENAI_API_KEY, GROQ_*, ...) como opcionales; aquí se convierten en
  * obligatorias según la configuración de despliegue.
  *
- * Ejecuta `bun run cf-typegen` tras tocar wrangler.jsonc para regenerar
- * `worker-configuration.d.ts`.
+ * Lo usa el motor compartido (`src/auth`, `src/lib/*`). La app Astro le pasa
+ * `ServerEnv`, que es estructuralmente compatible.
  */
 export interface Bindings extends ToolEnv {
   /** Cadena de conexión POOLED de Neon (driver HTTP). */

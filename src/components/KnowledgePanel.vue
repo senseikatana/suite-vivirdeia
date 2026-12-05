@@ -35,16 +35,17 @@ interface KnowledgeDocument extends KnowledgeSummary {
   createdAt: string;
 }
 
-const props = withDefaults(
-  defineProps<{ messages?: unknown }>(),
-  { messages: undefined },
-);
+const props = withDefaults(defineProps<{ messages?: unknown }>(), {
+  messages: undefined,
+});
 
 const t = (key: string, params?: Record<string, string | number>) =>
   translate(props.messages, key, params);
 
 const locale =
-  typeof document === "undefined" ? "es" : document.documentElement.lang || "es";
+  typeof document === "undefined"
+    ? "es"
+    : document.documentElement.lang || "es";
 
 const docs = ref<KnowledgeSummary[]>([]);
 const loading = ref(true);
@@ -335,10 +336,7 @@ onMounted(load);
         class="inline-flex items-center gap-2 rounded-md bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
         @click="formOpen ? closeForm() : (formOpen = true)"
       >
-        <Plus
-          class="h-4 w-4"
-          aria-hidden="true"
-        />
+        <Plus class="h-4 w-4" aria-hidden="true" />
         {{ t("knowledge.add") }}
       </button>
       <button
@@ -382,19 +380,17 @@ onMounted(load);
             maxlength="160"
             :placeholder="t('knowledge.titlePlaceholder')"
             class="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
-          >
+          />
         </label>
         <label class="block text-sm">
-          <span class="mb-1 block font-medium">{{
-            t("knowledge.tags")
-          }}</span>
+          <span class="mb-1 block font-medium">{{ t("knowledge.tags") }}</span>
           <input
             v-model="tags"
             type="text"
             maxlength="200"
             :placeholder="t('knowledge.tagsPlaceholder')"
             class="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
-          >
+          />
         </label>
       </div>
 
@@ -406,7 +402,9 @@ onMounted(load);
           v-model="visibility"
           class="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
         >
-          <option value="private">{{ t("knowledge.visibilityPrivate") }}</option>
+          <option value="private">
+            {{ t("knowledge.visibilityPrivate") }}
+          </option>
           <option value="public">{{ t("knowledge.visibilityPublic") }}</option>
         </select>
         <span class="mt-1 block text-xs text-muted-foreground">
@@ -416,10 +414,7 @@ onMounted(load);
 
       <label class="block text-sm">
         <span class="mb-1 flex items-center gap-1.5 font-medium">
-          <Globe
-            class="h-3.5 w-3.5"
-            aria-hidden="true"
-          />
+          <Globe class="h-3.5 w-3.5" aria-hidden="true" />
           {{ t("knowledge.importUrl") }}
         </span>
         <input
@@ -428,7 +423,7 @@ onMounted(load);
           maxlength="2048"
           :placeholder="t('knowledge.urlPlaceholder')"
           class="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
-        >
+        />
         <span class="mt-1 block text-xs text-muted-foreground">
           {{ t("knowledge.importUrlHint") }}
         </span>
@@ -474,10 +469,7 @@ onMounted(load);
       v-if="loading"
       class="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-6 text-sm text-muted-foreground"
     >
-      <Loader2
-        class="h-4 w-4 animate-spin"
-        aria-hidden="true"
-      />
+      <Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />
       {{ t("knowledge.loading") }}
     </div>
 
@@ -497,10 +489,7 @@ onMounted(load);
       </p>
     </div>
 
-    <ul
-      v-else
-      class="space-y-2"
-    >
+    <ul v-else class="space-y-2">
       <li
         v-for="doc in docs"
         :key="doc.id"
@@ -520,7 +509,9 @@ onMounted(load);
                     : 'border-border text-muted-foreground'
                 "
               >
-                {{ doc.enabled ? t("knowledge.active") : t("knowledge.inactive") }}
+                {{
+                  doc.enabled ? t("knowledge.active") : t("knowledge.inactive")
+                }}
               </span>
               <button
                 type="button"
@@ -554,13 +545,14 @@ onMounted(load);
                 target="_blank"
                 rel="noreferrer noopener"
                 class="hover:text-foreground hover:underline"
-              >{{ doc.sourceUrl }}</a>
-              <span v-else>{{ doc.chars.toLocaleString(locale) }}
-                {{ t("knowledge.chars") }}</span>
+                >{{ doc.sourceUrl }}</a
+              >
+              <span v-else
+                >{{ doc.chars.toLocaleString(locale) }}
+                {{ t("knowledge.chars") }}</span
+              >
               <span class="mx-1.5">·</span>
-              {{
-                t("knowledge.updated", { date: formatDate(doc.updatedAt) })
-              }}
+              {{ t("knowledge.updated", { date: formatDate(doc.updatedAt) }) }}
             </p>
           </div>
 
@@ -606,10 +598,7 @@ onMounted(load);
               :disabled="busyId === doc.id"
               @click="removeDoc(doc)"
             >
-              <Trash2
-                class="h-4 w-4"
-                aria-hidden="true"
-              />
+              <Trash2 class="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -622,10 +611,7 @@ onMounted(load);
             v-if="previewLoading"
             class="flex items-center gap-2 text-sm text-muted-foreground"
           >
-            <Loader2
-              class="h-4 w-4 animate-spin"
-              aria-hidden="true"
-            />
+            <Loader2 class="h-4 w-4 animate-spin" aria-hidden="true" />
             {{ t("common.loading") }}
           </div>
           <!-- eslint-disable vue/no-v-html -->

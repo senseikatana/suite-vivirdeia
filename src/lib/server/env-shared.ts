@@ -14,13 +14,12 @@ export interface ServerEnv extends ToolEnv {
   APP_ORIGIN: string;
   APP_ORIGIN_REMOTE?: string;
   SECRETS_KEY: string;
-  /** WhatsApp Cloud API (opcional). */
-  WHATSAPP_TOKEN?: string;
-  WHATSAPP_PHONE_NUMBER_ID?: string;
-  WHATSAPP_VERIFY_TOKEN?: string;
-  WHATSAPP_APP_SECRET?: string;
-  /** Número público de WhatsApp para el botón de la ayuda (E.164 sin +). */
-  WHATSAPP_PUBLIC_NUMBER?: string;
+  /** Telegram Bot API (opcional; sin token, la bandeja solo guarda). */
+  TELEGRAM_BOT_TOKEN?: string;
+  /** Secreto del webhook (`X-Telegram-Bot-Api-Secret-Token`). */
+  TELEGRAM_WEBHOOK_SECRET?: string;
+  /** Usuario público del bot (sin @) para el botón de la ayuda. */
+  TELEGRAM_PUBLIC_USERNAME?: string;
   /** Cuenta que recibe las conversaciones públicas (por defecto, la más antigua). */
   SUPPORT_OWNER_EMAIL?: string;
 }
@@ -121,11 +120,9 @@ export function buildServerEnv(
     ANTHROPIC_API_KEY: read("ANTHROPIC_API_KEY"),
     ANTHROPIC_MODEL: read("ANTHROPIC_MODEL"),
 
-    WHATSAPP_TOKEN: read("WHATSAPP_TOKEN"),
-    WHATSAPP_PHONE_NUMBER_ID: read("WHATSAPP_PHONE_NUMBER_ID"),
-    WHATSAPP_VERIFY_TOKEN: read("WHATSAPP_VERIFY_TOKEN"),
-    WHATSAPP_APP_SECRET: read("WHATSAPP_APP_SECRET"),
-    WHATSAPP_PUBLIC_NUMBER: read("WHATSAPP_PUBLIC_NUMBER"),
+    TELEGRAM_BOT_TOKEN: read("TELEGRAM_BOT_TOKEN"),
+    TELEGRAM_WEBHOOK_SECRET: read("TELEGRAM_WEBHOOK_SECRET"),
+    TELEGRAM_PUBLIC_USERNAME: read("TELEGRAM_PUBLIC_USERNAME"),
     SUPPORT_OWNER_EMAIL: read("SUPPORT_OWNER_EMAIL"),
   };
 }

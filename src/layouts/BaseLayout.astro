@@ -26,11 +26,7 @@ interface Props {
   active?: string;
 }
 
-const {
-  title = "Mi Suite",
-  description,
-  active = "/",
-} = Astro.props;
+const { title = "Mi Suite", description, active = "/" } = Astro.props;
 
 const locale = Astro.locals.locale ?? defaultLocale;
 const t = createTranslator(locale);
@@ -81,10 +77,7 @@ const messages = getMessages(locale);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
-    <meta
-      name="description"
-      content={description ?? t("meta.description")}
-    />
+    <meta name="description" content={description ?? t("meta.description")} />
     <title>{title} · {brand}</title>
     <ClientRouter />
     <ThemeScript />
@@ -97,8 +90,7 @@ const messages = getMessages(locale);
         class="sidebar-scrim fixed inset-0 z-40 bg-black/50 opacity-0 transition-opacity lg:hidden"
         data-sidebar-close
         aria-hidden="true"
-      >
-      </div>
+      ></div>
 
       <!-- Sidebar -->
       <aside
@@ -106,13 +98,12 @@ const messages = getMessages(locale);
         aria-label={t("sidebar.section")}
       >
         <div class="flex h-16 items-center gap-2 border-b border-border px-3">
-          <span
-            class="sidebar-brand-mark grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary font-mono text-sm font-bold text-primary-foreground"
-            >S</span
-          >
-          <span class="sidebar-label truncate text-sm font-semibold tracking-tight"
-            >{brand}</span
-          >
+          <span class="sidebar-brand-mark grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary font-mono text-sm font-bold text-primary-foreground">
+            S
+          </span>
+          <span class="sidebar-label truncate text-sm font-semibold tracking-tight">
+            {brand}
+          </span>
 
           <button
             type="button"
@@ -161,139 +152,125 @@ const messages = getMessages(locale);
           class="flex-1 space-y-6 overflow-y-auto p-2.5"
         >
           <div>
-            <p
-              class="sidebar-label px-2.5 pb-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground"
-            >
+            <p class="sidebar-label px-2.5 pb-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
               {t("sidebar.section")}
             </p>
             <ul class="space-y-0.5">
-              {
-                mainNav.map((item) => (
-                  <li>
-                    <a
-                      href={lp(item.href)}
-                      title={item.label}
-                      class:list={[
-                        "sidebar-link flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors",
-                        isActive(item.href)
-                          ? "bg-accent font-medium text-accent-foreground"
-                          : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-                      ]}
-                    >
-                      <span class="grid w-4 shrink-0 place-items-center">
-                        <NavIcon name={item.icon} />
-                      </span>
-                      <span class="sidebar-label truncate">{item.label}</span>
-                    </a>
-                  </li>
-                ))
-              }
+              {mainNav.map((item) => (
+                <li>
+                  <a
+                    href={lp(item.href)}
+                    title={item.label}
+                    class:list={[
+                      "sidebar-link flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors",
+                      isActive(item.href)
+                        ? "bg-accent font-medium text-accent-foreground"
+                        : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                    ]}
+                  >
+                    <span class="grid w-4 shrink-0 place-items-center">
+                      <NavIcon name={item.icon} />
+                    </span>
+                    <span class="sidebar-label truncate">{item.label}</span>
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {
-            Object.entries(grouped).map(([category, items]) => (
-              <div>
-                <p class="sidebar-label px-2.5 pb-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                  {translateCategory(category, locale)}
-                </p>
-                <ul class="space-y-0.5">
-                  {items.map((tool) => (
-                    <li>
-                      <a
-                        href={lp(`/tools/${tool.slug}`)}
-                        title={tool.title}
-                        class:list={[
-                          "sidebar-link flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors",
-                          isActive(`/tools/${tool.slug}`)
-                            ? "bg-accent font-medium text-accent-foreground"
-                            : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-                        ]}
-                      >
-                        <span
-                          class="grid w-4 shrink-0 place-items-center text-center"
-                          aria-hidden="true"
-                        >
-                          {tool.icon}
-                        </span>
-                        <span class="sidebar-label truncate">{tool.title}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))
-          }
-
-          <div>
-            <p
-              class="sidebar-label px-2.5 pb-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground"
-            >
-              {t("nav.accountSettings")}
-            </p>
-            <ul class="space-y-0.5">
-              {
-                accountNav.map((item) => (
+          {Object.entries(grouped).map(([category, items]) => (
+            <div>
+              <p class="sidebar-label px-2.5 pb-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                {translateCategory(category, locale)}
+              </p>
+              <ul class="space-y-0.5">
+                {items.map((tool) => (
                   <li>
                     <a
-                      href={lp(item.href)}
-                      title={item.label}
+                      href={lp(`/tools/${tool.slug}`)}
+                      title={tool.title}
                       class:list={[
                         "sidebar-link flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors",
-                        isActive(item.href)
+                        isActive(`/tools/${tool.slug}`)
                           ? "bg-accent font-medium text-accent-foreground"
                           : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
                       ]}
                     >
-                      <span class="grid w-4 shrink-0 place-items-center">
-                        <NavIcon name={item.icon} />
+                      <span
+                        class="grid w-4 shrink-0 place-items-center text-center"
+                        aria-hidden="true"
+                      >
+                        {tool.icon}
                       </span>
-                      <span class="sidebar-label truncate">{item.label}</span>
+                      <span class="sidebar-label truncate">{tool.title}</span>
                     </a>
                   </li>
-                ))
-              }
+                ))}
+              </ul>
+            </div>
+          ))}
+
+          <div>
+            <p class="sidebar-label px-2.5 pb-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+              {t("nav.accountSettings")}
+            </p>
+            <ul class="space-y-0.5">
+              {accountNav.map((item) => (
+                <li>
+                  <a
+                    href={lp(item.href)}
+                    title={item.label}
+                    class:list={[
+                      "sidebar-link flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors",
+                      isActive(item.href)
+                        ? "bg-accent font-medium text-accent-foreground"
+                        : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                    ]}
+                  >
+                    <span class="grid w-4 shrink-0 place-items-center">
+                      <NavIcon name={item.icon} />
+                    </span>
+                    <span class="sidebar-label truncate">{item.label}</span>
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
         </nav>
 
-        {
-          user && (
-            <div class="border-t border-border p-2.5">
-              <a
-                href={lp("/settings")}
-                class="flex items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-accent"
-                title={t("nav.accountSettings")}
-              >
-                <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold uppercase">
-                  {user.name?.slice(0, 1) || user.email.slice(0, 1)}
-                </span>
-                <div class="sidebar-label min-w-0 flex-1">
-                  <p class="truncate text-sm font-medium">
-                    {user.name || user.email}
-                  </p>
-                  <p class="truncate text-xs text-muted-foreground">
-                    {user.email}
-                  </p>
-                </div>
-              </a>
-              <div class="sidebar-label mt-1">
-                <SignOutButton
-                  client:idle
-                  messages={messages}
-                  loginPath={lp("/login")}
-                />
+        {user && (
+          <div class="border-t border-border p-2.5">
+            <a
+              href={lp("/settings")}
+              class="flex items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-accent"
+              title={t("nav.accountSettings")}
+            >
+              <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold uppercase">
+                {user.name?.slice(0, 1) || user.email.slice(0, 1)}
+              </span>
+              <div class="sidebar-label min-w-0 flex-1">
+                <p class="truncate text-sm font-medium">
+                  {user.name || user.email}
+                </p>
+                <p class="truncate text-xs text-muted-foreground">
+                  {user.email}
+                </p>
               </div>
+            </a>
+            <div class="sidebar-label mt-1">
+              <SignOutButton
+                client:idle
+                messages={messages}
+                loginPath={lp("/login")}
+              />
             </div>
-          )
-        }
+          </div>
+        )}
       </aside>
 
       <!-- Contenido -->
       <div class="flex min-w-0 flex-1 flex-col">
-        <header
-          class="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-background/80 px-4 backdrop-blur lg:px-8"
-        >
+        <header class="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-background/80 px-4 backdrop-blur lg:px-8">
           <div class="flex items-center gap-2">
             <button
               type="button"
@@ -303,18 +280,15 @@ const messages = getMessages(locale);
             >
               <Menu class="h-4 w-4" aria-hidden="true" />
             </button>
-            <span
-              class="grid h-8 w-8 place-items-center rounded-lg bg-primary font-mono text-sm font-bold text-primary-foreground lg:hidden"
-              >S</span
-            >
+            <span class="grid h-8 w-8 place-items-center rounded-lg bg-primary font-mono text-sm font-bold text-primary-foreground lg:hidden">
+              S
+            </span>
             <div class="hidden text-sm text-muted-foreground lg:block">
-              {
-                user
-                  ? t("nav.greeting", {
-                      name: user.name || user.email,
-                    })
-                  : t("nav.welcome")
-              }
+              {user
+                ? t("nav.greeting", {
+                    name: user.name || user.email,
+                  })
+                : t("nav.welcome")}
             </div>
           </div>
 
@@ -338,15 +312,13 @@ const messages = getMessages(locale);
       </div>
     </div>
 
-    {
-      user && (
-        <AssistantLauncher
-          client:idle
-          brand={brand}
-          base={localizePath(locale, "").replace(/\/$/, "")}
-          messages={messages}
-        />
-      )
-    }
+    {user && (
+      <AssistantLauncher
+        client:idle
+        brand={brand}
+        base={localizePath(locale, "").replace(/\/$/, "")}
+        messages={messages}
+      />
+    )}
   </body>
 </html>

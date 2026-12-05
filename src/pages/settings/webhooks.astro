@@ -41,6 +41,10 @@ const webhooks = await listWebhooks(env, user.id);
       </p>
     </header>
 
-    <WebhooksPanel client:load webhooks={webhooks} messages={getMessages(locale)} />
+    <WebhooksPanel
+      client:load
+      webhooks={webhooks}
+      messages={getMessages(locale)}
+    />
   </div>
 </BaseLayout>

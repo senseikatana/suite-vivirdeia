@@ -9,7 +9,9 @@ marcas ni prompts propietarios de terceros.
 - **Base de datos:** Neon (Postgres serverless) vía Drizzle + driver HTTP.
 - **IA:** cliente modular (OpenAI / Groq / Anthropic / Ollama) por `AI_PROVIDER`.
 
-Ver [`ARCHITECTURE.md`](./ARCHITECTURE.md) para el diseño completo y la guía de setup.
+Ver [`ARCHITECTURE.md`](./ARCHITECTURE.md) para el diseño y la guía de setup, y la
+[**wiki**](./wiki/README.md) para la documentación completa (arquitectura,
+despliegue, variables, base de datos, API, seguridad y Telegram paso a paso).
 
 ## Estructura rápida
 
@@ -36,16 +38,96 @@ Ver [`ARCHITECTURE.md`](./ARCHITECTURE.md) para el diseño completo y la guía d
   riesgos y un brief técnico completo; si indicas una URL existente, la usa como
   referencia real para el rediseño.
 
+## Ayuda pública, equipo y Telegram
+
+- **`/support`**: chat público (es/ca/en/fr) con el asistente entrenado con los
+  documentos marcados como `public` en la base de conocimiento. Si el visitante
+  pide una persona o el asistente no sabe responder, la conversación pasa a
+  `waiting` y se avisa al equipo.
+- **`/team`**: bandeja interna (requiere sesión) para ver conversaciones web y
+  de Telegram, filtrar por estado, atender, responder, cerrar y reabrir.
+- **Telegram Bot API**: webhook `POST /api/telegram` con verificación del
+  `X-Telegram-Bot-Api-Secret-Token`. Sin `TELEGRAM_BOT_TOKEN` el canal queda en
+  **modo solo-historial**: se guardan los mensajes pero no se envían respuestas.
+
+### Variables de la ayuda (Worker)
+
+```bash
+# Cuenta que recibe las conversaciones (si no, la cuenta más antigua).
+bunx wrangler secret put SUPPORT_OWNER_EMAIL --name suite-vivirdeia
+
+# Telegram Bot API (BotFather).
+bunx wrangler secret put TELEGRAM_BOT_TOKEN       --name suite-vivirdeia
+bunx wrangler secret put TELEGRAM_WEBHOOK_SECRET  --name suite-vivirdeia
+# Usuario público del bot (sin @) para el botón de /support.
+bunx wrangler secret put TELEGRAM_PUBLIC_USERNAME --name suite-vivirdeia
+```
+
+El detalle de cómo crear el bot con BotFather está en
+[`wiki/07-telegram-paso-a-paso.md`](./wiki/07-telegram-paso-a-paso.md).
+
 ## Comandos
 
-| Comando                        | Acción                                      |
-| :----------------------------- | :------------------------------------------ |
-| `bun dev`                      | Astro SSR local (Node) en localhost:4321    |
-| `bun build`                    | Build SSR local a `./dist` (Neon/Ollama)    |
-| `bun run build:worker`         | Build SSR para Cloudflare a `./dist-worker` |
-| `bun run deploy`               | Build Worker + deploy a producción          |
-| `cd workers && bun run dev`    | Worker Hono aislado en localhost:8787       |
-| `cd workers && bun run deploy` | Despliega el Worker Hono a Cloudflare       |
+### Desarrollo
+
+| Comando                                          | Acción                                             |
+| :----------------------------------------------- | :------------------------------------------------- |
+| `bun install`                                    | Instala dependencias (raíz).                       |
+| `bun run dev`                                    | Astro SSR local (Node) en `http://localhost:4321`. |
+| `bun --env-file=.env run astro dev --background` | Igual, en segundo plano y cargando `.env`.         |
+| `bunx astro dev status` / `stop` / `logs`        | Gestiona el servidor en segundo plano.             |
+
+### Calidad y build
+
+| Comando                | Acción                                              |
+| :--------------------- | :-------------------------------------------------- |
+| `bun run check`        | `astro check` (tipos en `.astro`, `.ts` y `.vue`).  |
+| `bun test`             | Tests con `bun test` (50 tests).                    |
+| `bun run lint`         | ESLint (0 errores esperados; 2 avisos de `v-html`). |
+| `bun run format`       | Prettier sobre todo el repo.                        |
+| `bun run build`        | Build SSR local (adaptador Node) a `./dist`.        |
+| `bun run build:worker` | Build SSR para Cloudflare a `./dist-worker`.        |
+| `bun run preview`      | Sirve el build local.                               |
+
+### Base de datos (Neon + Drizzle)
+
+Ejecutar desde la raíz. Usa `DATABASE_URL` del `.env` de la raíz.
+
+| Comando                    | Acción                                                 |
+| :------------------------- | :----------------------------------------------------- |
+| `bun run db:generate`      | Genera una migración desde `workers/src/db/schema.ts`. |
+| `bun run db:migrate`       | Aplica migraciones pendientes a Neon.                  |
+| `bun run db:push`          | Sincroniza el esquema sin migración (solo prototipos). |
+| `bun run auth:generate`    | Regenera el esquema de Better Auth.                    |
+| `bun run typecheck:worker` | `tsc --noEmit` del motor backend (`workers/`).         |
+
+> La carpeta `workers/drizzle/` está ignorada por git. Si quieres versionar las
+> migraciones, elimina `workers/drizzle/` de `.gitignore`.
+
+### Producción
+
+| Comando                                                 | Acción                                             |
+| :------------------------------------------------------ | :------------------------------------------------- |
+| `bun run deploy`                                        | Build Worker + deploy a producción (`deploy:ssr`). |
+| `bun run deploy:ssr`                                    | Igual, sin pasar por el alias `deploy`.            |
+| `bunx wrangler tail suite-vivirdeia`                    | Logs en vivo del Worker desplegado.                |
+| `bunx wrangler deployments list --name suite-vivirdeia` | Historial de versiones.                            |
+
+### Verificación tras desplegar
+
+```bash
+curl -s https://suite.senseikatana.com/api/health
+for p in support en/support ca/support fr/support; do
+  curl -s -o /dev/null -w "$p %{http_code}\n" "https://suite.senseikatana.com/$p"
+done
+curl -sI https://suite.senseikatana.com/support | grep -i content-language
+curl -s -o /dev/null -w "team %{http_code}\n" https://suite.senseikatana.com/api/team/conversations
+curl -s -o /dev/null -w "tg %{http_code}\n" \
+  -X POST https://suite.senseikatana.com/api/telegram \
+  -H 'content-type: application/json' \
+  -H 'x-telegram-bot-api-secret-token: x' \
+  -d '{}'
+```
 
 ## Despliegue en Cloudflare (SSR + Neon)
 
@@ -66,7 +148,14 @@ bunx wrangler secret put APP_ORIGIN_REMOTE   # https://suite.senseikatana.com (o
 ```
 
 Los secretos persisten por nombre de Worker entre deploys. No se declaran en
-`wrangler.ssr.jsonc`.
+`wrangler.ssr.jsonc`. Para listar los nombres configurados (sin valores):
+
+```bash
+bunx wrangler secret list --name suite-vivirdeia
+```
+
+La lista completa y para qué sirve cada variable está en
+[`wiki/03-variables-de-entorno.md`](./wiki/03-variables-de-entorno.md).
 
 ### Deploy
 
@@ -100,7 +189,7 @@ format de OpenAI, así que reutiliza el driver compatible. En `.env` local:
 AI_PROVIDER=radium
 RADIUM_BASE_URL=https://api.radium.cloud/v1
 RADIUM_API_KEY=sk-...
-RADIUM_MODEL=hal-1.0
+RADIUM_MODEL=hal-2.0-preview
 ```
 
 Y en el Worker de producción:
@@ -109,7 +198,7 @@ Y en el Worker de producción:
 bunx wrangler secret put AI_PROVIDER       --name suite-vivirdeia   # radium
 bunx wrangler secret put RADIUM_BASE_URL   --name suite-vivirdeia   # https://api.radium.cloud/v1
 bunx wrangler secret put RADIUM_API_KEY    --name suite-vivirdeia   # sk-...
-bunx wrangler secret put RADIUM_MODEL      --name suite-vivirdeia   # p. ej. hal-1.0
+bunx wrangler secret put RADIUM_MODEL      --name suite-vivirdeia   # p. ej. hal-2.0-preview
 ```
 
 `RADIUM_BASE_URL` se fuerza a HTTPS cuando el host es remoto para no enviar la

@@ -14,8 +14,10 @@ docs/
 !.env.example
 .env.production
 
-# workers (el grueso de ignores está en workers/.gitignore)
+# workers (motor backend compartido)
 workers/.dev.vars
 workers/.dev.vars.*
 !workers/.dev.vars.example
 workers/.wrangler/
+# Migraciones generadas: se aplican a Neon, no se versionan.
+workers/drizzle/
