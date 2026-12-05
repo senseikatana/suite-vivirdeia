@@ -301,6 +301,8 @@ export const knowledgeDoc = pgTable(
     sourceUrl: text("source_url"),
     tags: text("tags"),
     enabled: boolean("enabled").default(true).notNull(),
+    /** `private` (asistente interno) o `public` (ayuda web/WhatsApp). */
+    visibility: text("visibility").default("private").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
@@ -310,6 +312,62 @@ export const knowledgeDoc = pgTable(
   (table) => [
     index("knowledge_doc_ownerId_idx").on(table.ownerId),
     index("knowledge_doc_updatedAt_idx").on(table.updatedAt),
+  ],
+);
+
+/**
+ * Conversación de la ayuda pública (web o WhatsApp). El `ownerId` apunta al
+ * equipo que la atiende; el `externalId` identifica al visitante (uuid en web,
+ * número E.164 en WhatsApp). `status` gobierna el escalado a una persona.
+ */
+export const conversation = pgTable(
+  "conversation",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    channel: text("channel").notNull(),
+    externalId: text("external_id").notNull(),
+    visitorName: text("visitor_name"),
+    visitorEmail: text("visitor_email"),
+    visitorPhone: text("visitor_phone"),
+    status: text("status").default("bot").notNull(),
+    handoffReason: text("handoff_reason"),
+    lastMessageAt: timestamp("last_message_at").defaultNow().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("conversation_ownerId_idx").on(table.ownerId),
+    index("conversation_status_idx").on(table.status),
+    index("conversation_lastMessageAt_idx").on(table.lastMessageAt),
+    index("conversation_externalId_idx").on(table.channel, table.externalId),
+  ],
+);
+
+/** Mensajes de una conversación (visitante, asistente o persona del equipo). */
+export const conversationMessage = pgTable(
+  "conversation_message",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    conversationId: text("conversation_id")
+      .notNull()
+      .references(() => conversation.id, { onDelete: "cascade" }),
+    role: text("role").notNull(),
+    content: text("content").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("conversation_message_conversationId_idx").on(table.conversationId),
+    index("conversation_message_createdAt_idx").on(table.createdAt),
   ],
 );
 
@@ -346,3 +404,21 @@ export const projectRelations = relations(project, ({ one }) => ({
 export const knowledgeDocRelations = relations(knowledgeDoc, ({ one }) => ({
   owner: one(user, { fields: [knowledgeDoc.ownerId], references: [user.id] }),
 }));
+
+export const conversationRelations = relations(
+  conversation,
+  ({ one, many }) => ({
+    owner: one(user, { fields: [conversation.ownerId], references: [user.id] }),
+    messages: many(conversationMessage),
+  }),
+);
+
+export const conversationMessageRelations = relations(
+  conversationMessage,
+  ({ one }) => ({
+    conversation: one(conversation, {
+      fields: [conversationMessage.conversationId],
+      references: [conversation.id],
+    }),
+  }),
+);

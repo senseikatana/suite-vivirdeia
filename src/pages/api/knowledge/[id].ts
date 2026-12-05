@@ -15,6 +15,7 @@ const PatchSchema = z
     sourceUrl: z.string().max(2_048).nullable().optional(),
     tags: z.string().max(200).nullable().optional(),
     enabled: z.boolean().optional(),
+    visibility: z.enum(["private", "public"]).optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
     message: "No hay cambios que aplicar.",

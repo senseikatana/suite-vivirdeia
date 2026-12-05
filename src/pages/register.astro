@@ -1,26 +1,46 @@
 ---
 import AuthLayout from "@/layouts/AuthLayout.astro";
 import AuthForm from "@/components/AuthForm.vue";
+import {
+  createTranslator,
+  defaultLocale,
+  getMessages,
+  localizePath,
+} from "@/i18n";
+
+const locale = Astro.locals.locale ?? defaultLocale;
+const t = createTranslator(locale);
+const lp = (path: string) => localizePath(locale, path);
 
 if (Astro.locals.user) {
-  return Astro.redirect("/");
+  return Astro.redirect(lp("/"));
 }
 ---
 
-<AuthLayout title="Crear cuenta">
-  <h1 class="text-2xl font-semibold tracking-tight">Crea tu cuenta</h1>
+<AuthLayout title={t("auth.registerTitle")}>
+  <h1 class="text-2xl font-semibold tracking-tight">
+    {t("auth.registerHeading")}
+  </h1>
   <p class="mt-1 text-sm text-muted-foreground">
-    Empieza gratis. No se necesita tarjeta.
+    {t("auth.registerSubtitle")}
   </p>
 
   <div class="mt-6">
-    <AuthForm client:load mode="register" />
+    <AuthForm
+      client:load
+      mode="register"
+      messages={getMessages(locale)}
+      redirect={lp("/")}
+    />
   </div>
 
   <p class="mt-6 text-center text-sm text-muted-foreground">
-    ¿Ya tienes cuenta?
-    <a href="/login" class="font-medium text-foreground underline-offset-4 hover:underline">
-      Entrar
+    {t("auth.haveAccount")}
+    <a
+      href={lp("/login")}
+      class="font-medium text-foreground underline-offset-4 hover:underline"
+    >
+      {t("auth.signIn")}
     </a>
   </p>
 </AuthLayout>

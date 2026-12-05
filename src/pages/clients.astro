@@ -4,6 +4,15 @@ import DataTable from "@/components/DataTable.vue";
 import type { DataColumn } from "@/lib/data-table";
 import { listCrm } from "@/lib/server/crm";
 import { getEnv } from "@/lib/server/env";
+import {
+  createTranslator,
+  defaultLocale,
+  getMessages,
+} from "@/i18n";
+
+const locale = Astro.locals.locale ?? defaultLocale;
+const t = createTranslator(locale);
+const messages = getMessages(locale);
 
 const env = getEnv(Astro.locals);
 const userId = Astro.locals.user?.id;
@@ -11,27 +20,33 @@ const userId = Astro.locals.user?.id;
 const rows = userId ? await listCrm(env, userId, "clients") : [];
 
 const columns: DataColumn[] = [
-  { key: "name", label: "Nombre", required: true },
-  { key: "company", label: "Empresa" },
-  { key: "email", label: "Email" },
-  { key: "phone", label: "Teléfono" },
+  { key: "name", label: t("crm.clients.columns.name"), required: true },
+  { key: "company", label: t("crm.clients.columns.company") },
+  { key: "email", label: t("crm.clients.columns.email") },
+  { key: "phone", label: t("crm.clients.columns.phone") },
   {
     key: "status",
-    label: "Estado",
+    label: t("crm.clients.columns.status"),
     type: "select",
     options: ["activo", "prospecto", "inactivo"],
   },
-  { key: "notes", label: "Notas", type: "textarea" },
+  {
+    key: "notes",
+    label: t("crm.clients.columns.notes"),
+    type: "textarea",
+  },
 ];
 ---
 
-<BaseLayout title="Clientes" active="/clients">
+<BaseLayout title={t("crm.clients.title")} active="/clients">
   <DataTable
     client:load
     table="clients"
-    title="Clientes"
-    empty-label="Todavía no hay clientes. Añade el primero."
+    title={t("crm.clients.title")}
+    empty-label={t("crm.clients.empty")}
     columns={columns}
     rows={rows}
+    messages={messages}
+    enumLabels={messages.crm.enums}
   />
 </BaseLayout>

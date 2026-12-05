@@ -1,7 +1,17 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { translate } from "@/lib/translate";
+
+const props = withDefaults(
+  defineProps<{
+    messages?: unknown;
+    loginPath?: string;
+  }>(),
+  { messages: undefined, loginPath: "/login" },
+);
 
 const busy = ref(false);
+const t = (key: string) => translate(props.messages, key);
 
 async function signOut() {
   if (busy.value) return;
@@ -16,7 +26,7 @@ async function signOut() {
   } catch {
     // Aunque falle, salimos de la app.
   } finally {
-    window.location.href = "/login";
+    window.location.href = props.loginPath;
   }
 }
 </script>
@@ -28,6 +38,6 @@ async function signOut() {
     class="w-full rounded-md px-3 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
     @click="signOut"
   >
-    {{ busy ? "Saliendo…" : "Cerrar sesión" }}
+    {{ busy ? t("auth.signingOut") : t("auth.signOut") }}
   </button>
 </template>

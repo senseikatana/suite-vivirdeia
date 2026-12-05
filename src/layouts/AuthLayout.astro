@@ -1,22 +1,36 @@
 ---
 import { ClientRouter } from "astro:transitions";
+import LanguageMenu from "@/components/LanguageMenu.astro";
+import ThemeMenu from "@/components/ThemeMenu.astro";
 import ThemeScript from "@/components/ThemeScript.astro";
+import {
+  createTranslator,
+  defaultLocale,
+  localizePath,
+  stripLocale,
+} from "@/i18n";
 import "../styles/global.css";
 
 interface Props {
   title?: string;
 }
 
-const { title = "Acceder" } = Astro.props;
+const { title } = Astro.props;
+const locale = Astro.locals.locale ?? defaultLocale;
+const t = createTranslator(locale);
+const brand = t("brand");
+const { pathname } = stripLocale(Astro.url.pathname);
+const languagePath = `${pathname}${Astro.url.search}`;
 ---
 
 <!doctype html>
-<html lang="es" class="h-full">
+<html lang={locale} class="h-full">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
-    <title>{title} · Mi Suite</title>
+    <meta name="description" content={t("meta.description")} />
+    <title>{title ?? t("auth.loginTitle")} · {brand}</title>
     <ClientRouter />
     <ThemeScript />
   </head>
@@ -31,40 +45,52 @@ const { title = "Acceder" } = Astro.props;
             class="grid h-9 w-9 place-items-center rounded-lg bg-primary font-mono text-sm font-bold text-primary-foreground"
             >S</span
           >
-          <span class="text-sm font-semibold tracking-tight">Mi Suite</span>
+          <span class="text-sm font-semibold tracking-tight">{brand}</span>
         </div>
 
         <div class="max-w-sm">
           <p
             class="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground"
           >
-            Productividad con IA
+            {t("auth.brandEyebrow")}
           </p>
           <h2 class="mt-3 text-3xl font-semibold leading-tight tracking-tight">
-            Un panel. Todas tus herramientas.
+            {t("auth.brandHeading")}
           </h2>
           <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Estrategia, seguridad, rentabilidad, CRM y automatizaciones. Todo
-            conectado y con tu contexto siempre a mano.
+            {t("auth.brandText")}
           </p>
         </div>
 
         <p class="text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Mi Suite
+          © {new Date().getFullYear()} {brand}
         </p>
       </div>
 
       <!-- Formulario -->
-      <div class="flex items-center justify-center p-6">
-        <div class="w-full max-w-sm">
-          <div class="mb-8 flex items-center gap-2 lg:hidden">
-            <span
-              class="grid h-9 w-9 place-items-center rounded-lg bg-primary font-mono text-sm font-bold text-primary-foreground"
-              >S</span
-            >
-            <span class="text-sm font-semibold tracking-tight">Mi Suite</span>
+      <div class="flex flex-col">
+        <div class="flex items-center justify-end gap-2 p-4 sm:p-6">
+          <a
+            href={localizePath(locale, "/support")}
+            class="mr-auto text-xs text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {t("support.pageTitle")}
+          </a>
+          <ThemeMenu locale={locale} />
+          <LanguageMenu locale={locale} path={languagePath} />
+        </div>
+
+        <div class="flex flex-1 items-center justify-center p-6 pt-0">
+          <div class="w-full max-w-sm">
+            <div class="mb-8 flex items-center gap-2 lg:hidden">
+              <span
+                class="grid h-9 w-9 place-items-center rounded-lg bg-primary font-mono text-sm font-bold text-primary-foreground"
+                >S</span
+              >
+              <span class="text-sm font-semibold tracking-tight">{brand}</span>
+            </div>
+            <slot />
           </div>
-          <slot />
         </div>
       </div>
     </div>

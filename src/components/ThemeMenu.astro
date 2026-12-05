@@ -1,0 +1,106 @@
+---
+import { Check, ChevronDown, Monitor, Moon, Sun } from "@lucide/astro";
+import { createTranslator, type Locale } from "@/i18n";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = createTranslator(locale);
+
+const options = [
+  { value: "light", label: t("theme.light"), icon: "sun" },
+  { value: "dark", label: t("theme.dark"), icon: "moon" },
+  { value: "system", label: t("theme.system"), icon: "monitor" },
+] as const;
+---
+
+<details class="relative" data-menu>
+  <summary
+    class="flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md border border-border px-2.5 text-sm transition-colors hover:bg-accent [&::-webkit-details-marker]:hidden"
+    aria-label={t("theme.switch")}
+    title={t("theme.switch")}
+  >
+    <Sun class="hidden h-4 w-4 dark:block" aria-hidden="true" />
+    <Moon class="block h-4 w-4 dark:hidden" aria-hidden="true" />
+    <ChevronDown class="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+  </summary>
+
+  <div
+    class="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+  >
+    <p
+      class="px-2 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground"
+    >
+      {t("theme.label")}
+    </p>
+    {
+      options.map((option) => (
+        <button
+          type="button"
+          class="theme-option flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent"
+          data-theme-value={option.value}
+          aria-pressed="false"
+        >
+          {option.icon === "sun" && <Sun class="h-4 w-4" aria-hidden="true" />}
+          {option.icon === "moon" && <Moon class="h-4 w-4" aria-hidden="true" />}
+          {option.icon === "monitor" && (
+            <Monitor class="h-4 w-4" aria-hidden="true" />
+          )}
+          <span>{option.label}</span>
+          <Check class="theme-check ml-auto h-4 w-4" aria-hidden="true" />
+        </button>
+      ))
+    }
+  </div>
+</details>
+
+<script>
+  import { getStoredTheme, setTheme, type Theme } from "@/lib/theme";
+
+  function sync() {
+    const stored = getStoredTheme();
+    for (const option of document.querySelectorAll<HTMLElement>(
+      "[data-theme-value]",
+    )) {
+      const active = option.dataset.themeValue === stored;
+      option.dataset.active = active ? "true" : "false";
+      option.setAttribute("aria-pressed", active ? "true" : "false");
+    }
+  }
+
+  sync();
+
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+
+    const option = target.closest<HTMLElement>("[data-theme-value]");
+    if (option?.dataset.themeValue) {
+      setTheme(option.dataset.themeValue as Theme);
+      sync();
+      option.closest("details")?.removeAttribute("open");
+      return;
+    }
+
+    // Cierra cualquier menú abierto al hacer clic fuera.
+    for (const menu of document.querySelectorAll<HTMLDetailsElement>(
+      "details[data-menu][open]",
+    )) {
+      if (!menu.contains(target)) menu.removeAttribute("open");
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      for (const menu of document.querySelectorAll<HTMLDetailsElement>(
+        "details[data-menu][open]",
+      )) {
+        menu.removeAttribute("open");
+      }
+    }
+  });
+
+  document.addEventListener("astro:page-load", sync);
+</script>

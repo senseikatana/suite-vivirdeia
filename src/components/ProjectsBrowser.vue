@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { translate } from "@/lib/translate";
 
 /** Vista de proyecto (duplicada a propósito: no importa código de servidor). */
 interface ProjectItem {
@@ -16,10 +17,19 @@ interface ProjectItem {
   updatedAt: string;
 }
 
-const props = defineProps<{
-  projects: ProjectItem[];
-  tools: { slug: string; title: string }[];
-}>();
+const props = withDefaults(
+  defineProps<{
+    projects: ProjectItem[];
+    tools: { slug: string; title: string }[];
+    messages?: unknown;
+    /** Prefijo de idioma (`/en`), sin barra final. */
+    base?: string;
+  }>(),
+  { messages: undefined, base: "" },
+);
+
+const t = (key: string) => translate(props.messages, key);
+const lp = (path: string) => `${props.base}${path}`;
 
 const items = ref<ProjectItem[]>([...props.projects]);
 const query = ref("");
@@ -61,16 +71,21 @@ function excerpt(item: ProjectItem): string {
 }
 
 function kindLabel(kind: string): string {
-  return kind === "prompt"
-    ? "Prompt"
-    : kind === "json"
-      ? "JSON"
-      : kind === "score"
-        ? "Score"
-        : "Texto";
+  switch (kind) {
+    case "prompt":
+      return t("dashboard.kindPrompt");
+    case "json":
+      return t("dashboard.kindJson");
+    case "score":
+      return t("dashboard.kindScore");
+    default:
+      return t("dashboard.kindText");
+  }
 }
 
-const dateFmt = new Intl.DateTimeFormat("es-ES", {
+const locale =
+  typeof document === "undefined" ? "es" : document.documentElement.lang || "es";
+const dateFmt = new Intl.DateTimeFormat(locale, {
   dateStyle: "medium",
   timeStyle: "short",
 });
@@ -87,7 +102,7 @@ async function copy(item: ProjectItem) {
       if (copiedId.value === item.id) copiedId.value = null;
     }, 1600);
   } catch {
-    error.value = "No se pudo copiar al portapapeles.";
+    error.value = t("projects.copyFailed");
   }
 }
 
@@ -118,7 +133,7 @@ async function submitRename(item: ProjectItem) {
     const index = items.value.findIndex((p) => p.id === item.id);
     if (index >= 0) items.value[index] = data.project;
     editingId.value = null;
-    notice.value = "Proyecto renombrado.";
+    notice.value = t("projects.renamed");
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
@@ -127,7 +142,7 @@ async function submitRename(item: ProjectItem) {
 }
 
 async function remove(item: ProjectItem) {
-  if (!window.confirm("¿Eliminar este proyecto guardado?")) return;
+  if (!window.confirm(t("projects.confirmDelete"))) return;
   busyId.value = item.id;
   error.value = null;
   try {
@@ -142,7 +157,7 @@ async function remove(item: ProjectItem) {
       throw new Error(data?.error ?? `Error HTTP ${res.status}`);
     }
     items.value = items.value.filter((p) => p.id !== item.id);
-    notice.value = "Proyecto eliminado.";
+    notice.value = t("projects.deleted");
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
@@ -160,7 +175,7 @@ const inputClass =
       <input
         v-model="query"
         type="search"
-        placeholder="Buscar en tus proyectos…"
+        :placeholder="t('projects.search')"
         :class="inputClass"
         class="max-w-xs"
       >
@@ -170,7 +185,7 @@ const inputClass =
         class="max-w-[14rem]"
       >
         <option value="">
-          Todas las herramientas
+          {{ t("projects.allTools") }}
         </option>
         <option
           v-for="tool in tools"
@@ -181,7 +196,7 @@ const inputClass =
         </option>
       </select>
       <span class="text-xs text-muted-foreground">
-        {{ filtered.length }} de {{ items.length }}
+        {{ t("projects.count", { filtered: filtered.length, total: items.length }) }}
       </span>
     </div>
 
@@ -203,13 +218,13 @@ const inputClass =
       class="rounded-xl border border-border bg-card p-10 text-center"
     >
       <p class="text-sm text-muted-foreground">
-        No hay proyectos guardados que coincidan.
+        {{ t("projects.empty") }}
       </p>
       <a
-        href="/tools/catalog"
+        :href="lp('/tools/catalog')"
         class="mt-3 inline-block rounded-md bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground"
       >
-        Generar uno
+        {{ t("projects.generate") }}
       </a>
     </div>
 
@@ -256,14 +271,14 @@ const inputClass =
                 :disabled="busyId === item.id"
                 @click="submitRename(item)"
               >
-                Guardar
+                {{ t("projects.save") }}
               </button>
               <button
                 type="button"
                 class="rounded-md border border-border px-2.5 py-1 text-xs hover:bg-accent"
                 @click="editingId = null"
               >
-                Cancelar
+                {{ t("projects.cancel") }}
               </button>
             </div>
             <h3
@@ -283,24 +298,26 @@ const inputClass =
 
           <div class="flex flex-wrap items-center gap-1.5">
             <a
-              :href="`/projects/${item.id}`"
+              :href="lp(`/projects/${item.id}`)"
               class="rounded-md border border-border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-accent"
             >
-              Abrir
+              {{ t("projects.open") }}
             </a>
             <button
               type="button"
               class="rounded-md border border-border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-accent"
               @click="copy(item)"
             >
-              {{ copiedId === item.id ? "Copiado ✓" : "Copiar" }}
+              {{
+                copiedId === item.id ? t("projects.copied") : t("projects.copy")
+              }}
             </button>
             <button
               type="button"
               class="rounded-md border border-border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-accent"
               @click="startRename(item)"
             >
-              Renombrar
+              {{ t("projects.rename") }}
             </button>
             <button
               type="button"
@@ -308,7 +325,7 @@ const inputClass =
               :disabled="busyId === item.id"
               @click="remove(item)"
             >
-              Eliminar
+              {{ t("projects.delete") }}
             </button>
           </div>
         </div>

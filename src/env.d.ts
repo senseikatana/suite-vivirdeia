@@ -48,6 +48,14 @@ interface ImportMetaEnv {
   readonly GROQ_MODEL?: string;
   readonly ANTHROPIC_API_KEY?: string;
   readonly ANTHROPIC_MODEL?: string;
+
+  // WhatsApp Cloud API (opcional; sin configurar, la bandeja solo guarda)
+  readonly WHATSAPP_TOKEN?: string;
+  readonly WHATSAPP_PHONE_NUMBER_ID?: string;
+  readonly WHATSAPP_VERIFY_TOKEN?: string;
+  readonly WHATSAPP_APP_SECRET?: string;
+  readonly WHATSAPP_PUBLIC_NUMBER?: string;
+  readonly SUPPORT_OWNER_EMAIL?: string;
 }
 
 interface ImportMeta {
@@ -69,5 +77,7 @@ declare namespace App {
     runtime?: {
       env?: Record<string, string | undefined>;
     };
+    /** Idioma resuelto del pathname (por defecto, español). */
+    locale: import("./i18n").Locale;
   }
 }

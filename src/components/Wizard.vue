@@ -2,12 +2,25 @@
 import { computed, reactive, ref, watch } from "vue";
 import MarkdownIt from "markdown-it";
 import type { Question, ToolDefinition, ToolRunResult } from "@shared/types";
+import { translate } from "@/lib/translate";
 
 /**
  * Wizard genérico: renderiza cualquier herramienta del catálogo a partir de sus
  * `questions` y ejecuta `POST /api/tools/:slug`. No conoce slugs ni prompts.
  */
-const props = defineProps<{ tool: ToolDefinition }>();
+const props = withDefaults(
+  defineProps<{
+    tool: ToolDefinition;
+    messages?: unknown;
+    /** Prefijo de idioma (`/en`), sin barra final. */
+    base?: string;
+  }>(),
+  { messages: undefined, base: "" },
+);
+
+const t = (key: string, params?: Record<string, string | number>) =>
+  translate(props.messages, key, params);
+const lp = (path: string) => `${props.base}${path}`;
 
 type AnswerValue = string | number | boolean | string[];
 
@@ -91,18 +104,21 @@ function isAnswered(q: Question): boolean {
 function fieldError(q: Question): string | null {
   if (q.type === "text" || q.type === "textarea") {
     const value = String(answers[q.id] ?? "").trim();
-    if (q.required && !value) return "Este campo es obligatorio.";
+    if (q.required && !value) return t("wizard.required");
     if (q.minLength && value.length > 0 && value.length < q.minLength) {
-      return `Mínimo ${q.minLength} caracteres (llevas ${value.length}).`;
+      return t("wizard.minLength", {
+        min: q.minLength,
+        length: value.length,
+      });
     }
   }
   if (q.type === "multi" && q.required && !isAnswered(q)) {
-    return "Selecciona al menos una opción.";
+    return t("wizard.selectOne");
   }
   if (q.type === "number" && q.required) {
     const value = answers[q.id];
     if (typeof value !== "number" || Number.isNaN(value)) {
-      return "Introduce un número.";
+      return t("wizard.enterNumber");
     }
   }
   return null;
@@ -198,7 +214,7 @@ const formattedResult = computed(() => {
   if (data.text) return data.text;
   if (data.data !== undefined) return JSON.stringify(data.data, null, 2);
   if (data.error) return data.error;
-  return "Sin resultado.";
+  return t("wizard.noResult");
 });
 
 const hasMarkdown = computed(() => Boolean(result.value?.markdown?.trim()));
@@ -274,7 +290,7 @@ async function copyResult() {
       copied.value = false;
     }, 1500);
   } catch {
-    error.value = "No se pudo copiar al portapapeles.";
+    error.value = t("wizard.copyFailed");
   }
 }
 </script>
@@ -305,7 +321,11 @@ async function copyResult() {
       <span
         class="rounded-full border border-border px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground"
       >
-        {{ tool.output === "json" ? "salida markdown" : "texto" }}
+        {{
+          tool.output === "json"
+            ? t("wizard.outputJson")
+            : t("wizard.outputText")
+        }}
       </span>
     </header>
 
@@ -323,7 +343,7 @@ async function copyResult() {
           <span class="text-base text-muted-foreground">/100</span>
         </div>
         <div class="text-sm text-muted-foreground">
-          Puntuación del análisis
+          {{ t("wizard.score") }}
         </div>
       </div>
 
@@ -334,7 +354,7 @@ async function copyResult() {
         <p
           class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
         >
-          referencia leída
+          {{ t("wizard.reference") }}
         </p>
         <a
           :href="reference.url"
@@ -360,7 +380,7 @@ async function copyResult() {
           <p
             class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
           >
-            ✦ sugerencias
+            {{ t("wizard.suggestions") }}
           </p>
           <ul class="mt-2 space-y-1.5 text-sm">
             <li
@@ -380,7 +400,7 @@ async function copyResult() {
           <p
             class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
           >
-            ? preguntas clave
+            {{ t("wizard.keyQuestions") }}
           </p>
           <ul class="mt-2 space-y-1.5 text-sm">
             <li
@@ -400,7 +420,7 @@ async function copyResult() {
           <p
             class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
           >
-            ⚠ riesgos
+            {{ t("wizard.risks") }}
           </p>
           <ul class="mt-2 space-y-1.5 text-sm">
             <li
@@ -425,7 +445,7 @@ async function copyResult() {
           <div class="flex items-center gap-3">
             <span
               class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
-            >resultado</span>
+            >{{ t("wizard.result") }}</span>
             <div
               v-if="hasMarkdown"
               class="flex overflow-hidden rounded-md border border-border"
@@ -461,7 +481,7 @@ async function copyResult() {
             class="rounded-md border border-border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-accent"
             @click="copyResult"
           >
-            {{ copied ? "Copiado ✓" : "Copiar" }}
+            {{ copied ? t("wizard.copied") : t("wizard.copy") }}
           </button>
         </div>
 
@@ -487,10 +507,10 @@ async function copyResult() {
           </p>
           <a
             v-if="result?.projectId"
-            :href="`/projects/${result.projectId}`"
+            :href="lp(`/projects/${result.projectId}`)"
             class="rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-medium transition-colors hover:bg-accent"
           >
-            ✓ Guardado · Ver proyecto
+            {{ t("wizard.saved") }}
           </a>
         </div>
         <button
@@ -498,7 +518,7 @@ async function copyResult() {
           class="rounded-md border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
           @click="reset"
         >
-          Nueva consulta
+          {{ t("wizard.newQuery") }}
         </button>
       </div>
     </section>
@@ -512,7 +532,7 @@ async function copyResult() {
         <div
           class="mb-1 flex items-center justify-between text-xs text-muted-foreground"
         >
-          <span>Paso {{ step + 1 }} de {{ total }}</span>
+          <span>{{ t("wizard.stepOf", { step: step + 1, total }) }}</span>
           <span>{{ progress }}%</span>
         </div>
         <div class="h-1.5 overflow-hidden rounded-full bg-muted">
@@ -645,7 +665,7 @@ async function copyResult() {
               class="grid h-5 w-5 place-items-center rounded border border-border text-xs"
               :class="isOn(current.id) ? 'bg-foreground text-background' : ''"
             >{{ isOn(current.id) ? "✓" : "" }}</span>
-            {{ isOn(current.id) ? "Sí" : "No" }}
+            {{ isOn(current.id) ? t("common.yes") : t("common.no") }}
           </button>
         </div>
 
@@ -668,8 +688,7 @@ async function copyResult() {
         v-else-if="canGenerateNow"
         class="text-xs text-muted-foreground"
       >
-        Con lo mínimo basta: puedes generar ya y el asistente propondrá
-        supuestos para lo que dejes vacío.
+        {{ t("wizard.minEnough") }}
       </p>
 
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -679,7 +698,7 @@ async function copyResult() {
           :disabled="step === 0 || loading"
           @click="prev"
         >
-          Anterior
+          {{ t("wizard.previous") }}
         </button>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -690,7 +709,7 @@ async function copyResult() {
             :disabled="loading"
             @click="submit"
           >
-            Generar con lo mínimo
+            {{ t("wizard.generateMinimum") }}
           </button>
 
           <button
@@ -699,9 +718,9 @@ async function copyResult() {
             :disabled="!canAdvance || loading"
             @click="next"
           >
-            <span v-if="loading">Generando…</span>
-            <span v-else-if="isLast">Generar</span>
-            <span v-else>Siguiente</span>
+            <span v-if="loading">{{ t("wizard.generating") }}</span>
+            <span v-else-if="isLast">{{ t("wizard.generate") }}</span>
+            <span v-else>{{ t("wizard.next") }}</span>
           </button>
         </div>
       </div>

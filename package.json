@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@astrojs/vue": "^7.1.6",
+    "@lucide/astro": "^1.88.0",
     "@lucide/vue": "^1.88.0",
     "@neondatabase/serverless": "^1.2.2",
     "@vueuse/core": "^15.1.0",

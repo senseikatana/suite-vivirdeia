@@ -7,6 +7,11 @@ import { getEnv } from "@/lib/server/env";
 import { getDb } from "@/lib/server/db";
 import { client } from "@workers/db/schema";
 import { eq } from "drizzle-orm";
+import { createTranslator, defaultLocale, getMessages } from "@/i18n";
+
+const locale = Astro.locals.locale ?? defaultLocale;
+const t = createTranslator(locale);
+const messages = getMessages(locale);
 
 const env = getEnv(Astro.locals);
 const userId = Astro.locals.user?.id;
@@ -15,6 +20,7 @@ const rows = userId ? await listCrm(env, userId, "contacts") : [];
 
 // Clientes del usuario para el selector de `clientId`.
 let clientOptions: string[] = [];
+const clientLabels: Record<string, string> = {};
 if (userId && env.DATABASE_URL) {
   try {
     const db = getDb(env);
@@ -23,34 +29,47 @@ if (userId && env.DATABASE_URL) {
       .from(client)
       .where(eq(client.ownerId, userId));
     clientOptions = clients.map((c) => c.id);
+    for (const c of clients) clientLabels[c.id] = c.name;
   } catch {
     clientOptions = [];
   }
 }
 
 const columns: DataColumn[] = [
-  { key: "name", label: "Nombre", required: true },
-  { key: "email", label: "Email" },
-  { key: "phone", label: "Teléfono" },
-  { key: "role", label: "Cargo" },
-  { key: "clientId", label: "Cliente (ID)", type: "select", options: clientOptions },
+  { key: "name", label: t("crm.contacts.columns.name"), required: true },
+  { key: "email", label: t("crm.contacts.columns.email") },
+  { key: "phone", label: t("crm.contacts.columns.phone") },
+  { key: "role", label: t("crm.contacts.columns.role") },
+  {
+    key: "clientId",
+    label: t("crm.contacts.columns.clientId"),
+    type: "select",
+    options: clientOptions,
+    labels: clientLabels,
+  },
   {
     key: "status",
-    label: "Estado",
+    label: t("crm.contacts.columns.status"),
     type: "select",
     options: ["activo", "inactivo"],
   },
-  { key: "notes", label: "Notas", type: "textarea" },
+  {
+    key: "notes",
+    label: t("crm.contacts.columns.notes"),
+    type: "textarea",
+  },
 ];
 ---
 
-<BaseLayout title="Contactos" active="/contacts">
+<BaseLayout title={t("crm.contacts.title")} active="/contacts">
   <DataTable
     client:load
     table="contacts"
-    title="Contactos"
-    empty-label="Todavía no hay contactos. Añade el primero."
+    title={t("crm.contacts.title")}
+    empty-label={t("crm.contacts.empty")}
     columns={columns}
     rows={rows}
+    messages={messages}
+    enumLabels={messages.crm.enums}
   />
 </BaseLayout>

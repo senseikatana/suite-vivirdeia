@@ -2,11 +2,25 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { Sparkles, X } from "@lucide/vue";
 import AssistantChat from "./AssistantChat.vue";
+import { translate } from "@/lib/translate";
 
 /**
  * Botón flotante del asistente. Se monta en el layout autenticado y abre un
  * panel con el chat, enviando la página actual como contexto.
  */
+const props = withDefaults(
+  defineProps<{
+    messages?: unknown;
+    base?: string;
+    brand?: string;
+  }>(),
+  { messages: undefined, base: "", brand: "Mi Suite" },
+);
+
+const t = (key: string, params?: Record<string, string | number>) =>
+  translate(props.messages, key, params);
+const lp = (path: string) => `${props.base}${path}`;
+
 const open = ref(false);
 const page = ref<{ path: string; title: string }>({ path: "/", title: "" });
 
@@ -14,7 +28,7 @@ function syncPage() {
   if (typeof window === "undefined") return;
   page.value = {
     path: window.location.pathname,
-    title: document.title.replace(/\s*·\s*Mi Suite$/, "").trim(),
+    title: document.title.replace(/\s*·\s*[^·]+$/, "").trim(),
   };
 }
 
@@ -32,7 +46,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 const onAssistantPage = computed(() =>
-  page.value.path.startsWith("/assistant"),
+  /\/assistant(\/|$)/.test(page.value.path),
 );
 
 onMounted(() => {
@@ -54,7 +68,7 @@ onBeforeUnmount(() => {
       class="fixed bottom-5 right-5 z-50 grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       :aria-expanded="open"
       aria-controls="assistant-panel"
-      :aria-label="open ? 'Cerrar asistente IA' : 'Abrir asistente IA'"
+      :aria-label="open ? t('common.close') : t('assistant.heading')"
       @click="toggle"
     >
       <X
@@ -73,7 +87,7 @@ onBeforeUnmount(() => {
       v-if="open"
       id="assistant-panel"
       role="dialog"
-      aria-label="Asistente IA"
+      :aria-label="t('assistant.heading')"
       class="fixed inset-x-3 bottom-20 top-16 z-50 flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl sm:inset-auto sm:bottom-24 sm:right-5 sm:top-auto sm:max-h-[calc(100vh-8rem)] sm:w-[27rem]"
     >
       <header
@@ -90,17 +104,17 @@ onBeforeUnmount(() => {
           </span>
           <div>
             <p class="text-sm font-semibold">
-              Asistente IA
+              {{ t("assistant.heading") }}
             </p>
             <p class="text-[11px] text-muted-foreground">
-              Esta página + tu base de conocimiento
+              {{ t("assistant.pageContext") }}
             </p>
           </div>
         </div>
         <button
           type="button"
           class="grid h-8 w-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          aria-label="Cerrar asistente"
+          :aria-label="t('common.close')"
           @click="close"
         >
           <X
@@ -114,6 +128,8 @@ onBeforeUnmount(() => {
         <AssistantChat
           :page="page"
           floating
+          :messages="messages"
+          :base="base"
           class="h-full rounded-none border-0"
         />
       </div>
@@ -122,10 +138,10 @@ onBeforeUnmount(() => {
         class="border-t border-border px-4 py-2 text-[11px] text-muted-foreground"
       >
         <a
-          href="/settings/knowledge"
+          :href="lp('/settings/knowledge')"
           class="underline-offset-2 hover:text-foreground hover:underline"
         >
-          Gestionar base de conocimiento →
+          {{ t("settings.manageKnowledge") }} →
         </a>
       </footer>
     </section>

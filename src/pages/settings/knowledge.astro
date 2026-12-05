@@ -1,28 +1,39 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import KnowledgePanel from "@/components/KnowledgePanel.vue";
+import {
+  createTranslator,
+  defaultLocale,
+  getMessages,
+  localizePath,
+} from "@/i18n";
+
+const locale = Astro.locals.locale ?? defaultLocale;
+const t = createTranslator(locale);
+const lp = (path: string) => localizePath(locale, path);
 
 const user = Astro.locals.user;
 if (!user) {
-  return Astro.redirect("/login");
+  return Astro.redirect(lp("/login"));
 }
 ---
 
-<BaseLayout title="Conocimiento" active="/settings">
+<BaseLayout title={t("knowledge.title")} active="/settings/knowledge">
   <div class="space-y-6">
     <header>
-      <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-        Asistente
+      <p
+        class="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground"
+      >
+        {t("knowledge.eyebrow")}
       </p>
       <h1 class="text-3xl font-semibold tracking-tight">
-        Base de conocimiento
+        {t("knowledge.heading")}
       </h1>
       <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
-        Todo lo que el asistente debe saber sobre tu negocio. Cada pregunta
-        recupera los documentos más relevantes y los cita antes de responder.
+        {t("knowledge.intro")}
       </p>
     </header>
 
-    <KnowledgePanel client:load />
+    <KnowledgePanel client:load messages={getMessages(locale)} />
   </div>
 </BaseLayout>

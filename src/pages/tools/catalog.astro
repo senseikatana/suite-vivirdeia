@@ -1,24 +1,36 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import { createTranslator, defaultLocale, localizePath } from "@/i18n";
+import { translateTool } from "@/i18n/tools";
 import { listToolDefinitions } from "@/lib/server/tools";
 
-const tools = listToolDefinitions();
+const locale = Astro.locals.locale ?? defaultLocale;
+const t = createTranslator(locale);
+const lp = (path: string) => localizePath(locale, path);
+
+const tools = listToolDefinitions().map((tool) => ({
+  ...translateTool(tool, locale),
+  output: tool.output,
+}));
 const grouped = tools.reduce<Record<string, typeof tools>>((acc, tool) => {
   (acc[tool.category] ??= []).push(tool);
   return acc;
 }, {});
 ---
 
-<BaseLayout title="Catálogo" active="/tools/catalog">
+<BaseLayout title={t("catalog.title")} active="/tools/catalog">
   <div class="space-y-8">
     <header class="space-y-2">
-      <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-        Catálogo
+      <p
+        class="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground"
+      >
+        {t("catalog.eyebrow")}
       </p>
-      <h1 class="text-3xl font-semibold tracking-tight">Todas las herramientas</h1>
+      <h1 class="text-3xl font-semibold tracking-tight">
+        {t("catalog.heading")}
+      </h1>
       <p class="max-w-2xl text-sm text-muted-foreground">
-        {tools.length} herramientas organizadas por categoría. Cada una abre un
-        asistente guiado que recoge el contexto necesario antes de generar.
+        {t("catalog.intro", { count: tools.length })}
       </p>
     </header>
 
@@ -26,7 +38,9 @@ const grouped = tools.reduce<Record<string, typeof tools>>((acc, tool) => {
       Object.entries(grouped).map(([category, items]) => (
         <section id={category} class="scroll-mt-24 space-y-3">
           <div class="flex items-center gap-3">
-            <h2 class="text-lg font-semibold tracking-tight capitalize">{category}</h2>
+            <h2 class="text-lg font-semibold capitalize tracking-tight">
+              {category}
+            </h2>
             <span class="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
               {items.length}
             </span>
@@ -34,13 +48,17 @@ const grouped = tools.reduce<Record<string, typeof tools>>((acc, tool) => {
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((tool) => (
               <a
-                href={`/tools/${tool.slug}`}
+                href={lp(`/tools/${tool.slug}`)}
                 class="group flex flex-col rounded-xl border border-border bg-card p-4 transition-colors hover:border-foreground/20 hover:bg-accent/40"
               >
                 <div class="flex items-center justify-between">
-                  <span class="text-xl" aria-hidden="true">{tool.icon}</span>
+                  <span class="text-xl" aria-hidden="true">
+                    {tool.icon}
+                  </span>
                   <span class="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                    {tool.output === "json" ? "json" : "texto"}
+                    {tool.output === "json"
+                      ? t("catalog.outputJson")
+                      : t("catalog.outputText")}
                   </span>
                 </div>
                 <h3 class="mt-3 font-medium leading-snug">{tool.title}</h3>
@@ -48,7 +66,7 @@ const grouped = tools.reduce<Record<string, typeof tools>>((acc, tool) => {
                   {tool.description}
                 </p>
                 <span class="mt-3 text-xs font-medium text-foreground/70 group-hover:text-foreground">
-                  Abrir →
+                  {t("catalog.open")}
                 </span>
               </a>
             ))}

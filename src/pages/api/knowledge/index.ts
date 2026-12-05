@@ -14,6 +14,7 @@ const BodySchema = z.object({
   sourceUrl: z.string().max(2_048).optional(),
   tags: z.string().max(200).optional(),
   enabled: z.boolean().optional(),
+  visibility: z.enum(["private", "public"]).optional(),
 });
 
 function createApp(locals: App.Locals) {
@@ -73,6 +74,7 @@ function createApp(locals: App.Locals) {
       sourceUrl: sourceUrl || null,
       tags: parsed.data.tags?.trim() || null,
       enabled: parsed.data.enabled ?? true,
+      visibility: parsed.data.visibility,
     });
 
     if (!document) {

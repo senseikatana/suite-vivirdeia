@@ -14,6 +14,7 @@ export interface KnowledgeSummary {
   sourceUrl: string | null;
   tags: string | null;
   enabled: boolean;
+  visibility: string;
   chars: number;
   updatedAt: string;
 }
@@ -29,6 +30,7 @@ export interface KnowledgeInput {
   sourceUrl?: string | null;
   tags?: string | null;
   enabled?: boolean;
+  visibility?: "private" | "public";
 }
 
 export type KnowledgePatch = Partial<KnowledgeInput>;
@@ -46,6 +48,7 @@ function toSummary(row: {
   sourceUrl: string | null;
   tags: string | null;
   enabled: boolean;
+  visibility: string;
   chars: number;
   updatedAt: Date;
 }): KnowledgeSummary {
@@ -55,6 +58,7 @@ function toSummary(row: {
     sourceUrl: row.sourceUrl,
     tags: row.tags,
     enabled: row.enabled,
+    visibility: row.visibility,
     chars: Number(row.chars) || 0,
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -67,6 +71,7 @@ function toDocument(row: {
   sourceUrl: string | null;
   tags: string | null;
   enabled: boolean;
+  visibility: string;
   createdAt: Date;
   updatedAt: Date;
 }): KnowledgeDocument {
@@ -77,6 +82,7 @@ function toDocument(row: {
     sourceUrl: row.sourceUrl,
     tags: row.tags,
     enabled: row.enabled,
+    visibility: row.visibility,
     chars: row.content.length,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -97,6 +103,7 @@ export async function listKnowledgeDocs(
         sourceUrl: knowledgeDoc.sourceUrl,
         tags: knowledgeDoc.tags,
         enabled: knowledgeDoc.enabled,
+        visibility: knowledgeDoc.visibility,
         chars: sql<number>`length(${knowledgeDoc.content})`,
         updatedAt: knowledgeDoc.updatedAt,
       })
@@ -149,6 +156,7 @@ export async function createKnowledgeDoc(
         sourceUrl: input.sourceUrl?.trim() || null,
         tags: input.tags?.trim() || null,
         enabled: input.enabled ?? true,
+        visibility: input.visibility === "public" ? "public" : "private",
       })
       .returning();
 
@@ -177,6 +185,9 @@ export async function updateKnowledgeDoc(
   }
   if (patch.tags !== undefined) values.tags = patch.tags?.trim() || null;
   if (patch.enabled !== undefined) values.enabled = patch.enabled;
+  if (patch.visibility !== undefined) {
+    values.visibility = patch.visibility === "public" ? "public" : "private";
+  }
 
   if (Object.keys(values).length === 0) {
     return getKnowledgeDoc(env, ownerId, id);
@@ -226,6 +237,7 @@ export async function retrieveKnowledge(
   ownerId: string,
   query: string,
   limit = 4,
+  visibility?: "public" | "private" | "all",
 ): Promise<RetrievedKnowledge[]> {
   if (!env.DATABASE_URL) return [];
   const cleanedQuery = query.replace(/\s+/g, " ").trim().slice(0, 500);
@@ -264,6 +276,9 @@ export async function retrieveKnowledge(
           and(
             eq(knowledgeDoc.ownerId, ownerId),
             eq(knowledgeDoc.enabled, true),
+            ...(visibility === "public"
+              ? [eq(knowledgeDoc.visibility, "public")]
+              : []),
             sql`${tsVector} @@ ${tsQuery}`,
           ),
         )
@@ -288,7 +303,13 @@ export async function retrieveKnowledge(
       })
       .from(knowledgeDoc)
       .where(
-        and(eq(knowledgeDoc.ownerId, ownerId), eq(knowledgeDoc.enabled, true)),
+        and(
+          eq(knowledgeDoc.ownerId, ownerId),
+          eq(knowledgeDoc.enabled, true),
+          ...(visibility === "public"
+            ? [eq(knowledgeDoc.visibility, "public")]
+            : []),
+        ),
       )
       .orderBy(desc(knowledgeDoc.updatedAt))
       .limit(Math.min(limit, 3));

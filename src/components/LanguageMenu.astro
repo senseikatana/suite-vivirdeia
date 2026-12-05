@@ -1,0 +1,66 @@
+---
+import { Check, ChevronDown, Globe } from "@lucide/astro";
+import {
+  createTranslator,
+  localizePath,
+  locales,
+  type Locale,
+} from "@/i18n";
+
+interface Props {
+  locale: Locale;
+  /** Ruta interna (sin prefijo de idioma) que se conserva al cambiar. */
+  path: string;
+}
+
+const { locale, path } = Astro.props;
+const t = createTranslator(locale);
+
+const options = locales.map((code) => ({
+  code,
+  label: t(`language.${code}`),
+  href: localizePath(code, path),
+}));
+---
+
+<details class="relative" data-menu>
+  <summary
+    class="flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md border border-border px-2.5 text-sm transition-colors hover:bg-accent [&::-webkit-details-marker]:hidden"
+    aria-label={t("language.switch")}
+    title={t("language.switch")}
+  >
+    <Globe class="h-4 w-4" aria-hidden="true" />
+    <span class="font-mono text-[11px] uppercase tracking-wide">{locale}</span>
+    <ChevronDown class="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
+  </summary>
+
+  <div
+    class="absolute right-0 z-50 mt-2 w-44 overflow-hidden rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+  >
+    <p
+      class="px-2 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground"
+    >
+      {t("language.label")}
+    </p>
+    {
+      options.map((option) => (
+        <a
+          href={option.href}
+          hreflang={option.code}
+          lang={option.code}
+          class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent"
+          data-current={option.code === locale ? "true" : "false"}
+          aria-current={option.code === locale ? "true" : undefined}
+        >
+          <span class="font-mono text-[11px] uppercase text-muted-foreground">
+            {option.code}
+          </span>
+          <span>{option.label}</span>
+          {option.code === locale && (
+            <Check class="ml-auto h-4 w-4" aria-hidden="true" />
+          )}
+        </a>
+      ))
+    }
+  </div>
+</details>

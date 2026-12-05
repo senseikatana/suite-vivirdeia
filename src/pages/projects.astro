@@ -4,43 +4,63 @@ import ProjectsBrowser from "@/components/ProjectsBrowser.vue";
 import { listProjects } from "@/lib/server/projects";
 import { listToolDefinitions } from "@/lib/server/tools";
 import { getEnv } from "@/lib/server/env";
+import { translateTools } from "@/i18n/tools";
+import {
+  createTranslator,
+  defaultLocale,
+  getMessages,
+  localizePath,
+} from "@/i18n";
+
+const locale = Astro.locals.locale ?? defaultLocale;
+const t = createTranslator(locale);
+const lp = (path: string) => localizePath(locale, path);
 
 const env = getEnv(Astro.locals);
 const userId = Astro.locals.user?.id;
 
 const projects = userId ? await listProjects(env, userId, { limit: 200 }) : [];
-const tools = listToolDefinitions().map((tool) => ({
+const tools = translateTools(listToolDefinitions(), locale).map((tool) => ({
   slug: tool.slug,
   title: tool.title,
 }));
 
 // El asistente también guarda proyectos: aparece como filtro si hay alguno.
 if (projects.some((project) => project.toolSlug === "assistant")) {
-  tools.push({ slug: "assistant", title: "Asistente IA" });
+  tools.push({ slug: "assistant", title: t("assistant.heading") });
 }
 ---
 
-<BaseLayout title="Proyectos" active="/projects">
+<BaseLayout title={t("projects.title")} active="/projects">
   <div class="space-y-6">
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <p class="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-          Consultas guardadas
+        <p
+          class="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground"
+        >
+          {t("projects.eyebrow")}
         </p>
-        <h1 class="text-3xl font-semibold tracking-tight">Proyectos</h1>
+        <h1 class="text-3xl font-semibold tracking-tight">
+          {t("projects.heading")}
+        </h1>
         <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Cada ejecución se guarda automáticamente: prompts, análisis y scores
-          listos para consultar o copiar en otra herramienta.
+          {t("projects.intro")}
         </p>
       </div>
       <a
-        href="/tools/catalog"
+        href={lp("/tools/catalog")}
         class="rounded-md bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
       >
-        Nuevo proyecto
+        {t("projects.new")}
       </a>
     </header>
 
-    <ProjectsBrowser client:load projects={projects} tools={tools} />
+    <ProjectsBrowser
+      client:load
+      projects={projects}
+      tools={tools}
+      messages={getMessages(locale)}
+      base={lp("").replace(/\/$/, "")}
+    />
   </div>
 </BaseLayout>

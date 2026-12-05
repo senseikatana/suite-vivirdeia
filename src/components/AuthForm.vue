@@ -1,7 +1,18 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from "vue";
+import { translate } from "@/lib/translate";
 
-const props = defineProps<{ mode: "login" | "register" }>();
+const props = withDefaults(
+  defineProps<{
+    mode: "login" | "register";
+    messages?: unknown;
+    /** Destino tras autenticarse (URL limpia, ya localizada). */
+    redirect?: string;
+  }>(),
+  { messages: undefined, redirect: "/" },
+);
+
+const t = (key: string) => translate(props.messages, key);
 
 const form = reactive({ name: "", email: "", password: "" });
 const error = ref<string | null>(null);
@@ -12,32 +23,16 @@ const isRegister = computed(() => props.mode === "register");
 async function submit() {
   error.value = null;
 
-  // Se lee en el cliente: durante el SSR `window` no existe.
-  // Solo se aceptan rutas internas: `//evil.com`, `/\evil.com` o URLs
-  // absolutas a otro origen se descartan.
-  const next = new URLSearchParams(window.location.search).get("next");
-  let target = "/";
-  if (next) {
-    try {
-      const url = new URL(next, window.location.origin);
-      if (url.origin === window.location.origin) {
-        target = `${url.pathname}${url.search}${url.hash}`;
-      }
-    } catch {
-      /* next inválido: se queda en "/" */
-    }
-  }
-
   if (!form.email.trim() || !form.password) {
-    error.value = "Introduce tu email y contraseña.";
+    error.value = t("auth.missingCredentials");
     return;
   }
   if (isRegister.value && !form.name.trim()) {
-    error.value = "Introduce tu nombre.";
+    error.value = t("auth.missingName");
     return;
   }
   if (isRegister.value && form.password.length < 8) {
-    error.value = "La contraseña debe tener al menos 8 caracteres.";
+    error.value = t("auth.shortPassword");
     return;
   }
 
@@ -48,7 +43,11 @@ async function submit() {
       : "/api/auth/sign-in/email";
 
     const body = isRegister.value
-      ? { name: form.name.trim(), email: form.email.trim(), password: form.password }
+      ? {
+          name: form.name.trim(),
+          email: form.email.trim(),
+          password: form.password,
+        }
       : { email: form.email.trim(), password: form.password };
 
     const res = await fetch(endpoint, {
@@ -68,7 +67,7 @@ async function submit() {
       );
     }
 
-    window.location.href = target;
+    window.location.href = props.redirect;
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
@@ -86,14 +85,14 @@ async function submit() {
       <label
         class="mb-1 block text-sm font-medium"
         for="name"
-      >Nombre</label>
+      >{{ t("auth.name") }}</label>
       <input
         id="name"
         v-model="form.name"
         type="text"
         autocomplete="name"
         class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
-        placeholder="Tu nombre"
+        :placeholder="t('auth.namePlaceholder')"
       >
     </div>
 
@@ -101,14 +100,14 @@ async function submit() {
       <label
         class="mb-1 block text-sm font-medium"
         for="email"
-      >Email</label>
+      >{{ t("auth.email") }}</label>
       <input
         id="email"
         v-model="form.email"
         type="email"
         autocomplete="email"
         class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
-        placeholder="tu@email.com"
+        :placeholder="t('auth.emailPlaceholder')"
       >
     </div>
 
@@ -116,7 +115,7 @@ async function submit() {
       <label
         class="mb-1 block text-sm font-medium"
         for="password"
-      >Contraseña</label>
+      >{{ t("auth.password") }}</label>
       <input
         id="password"
         v-model="form.password"
@@ -139,8 +138,10 @@ async function submit() {
       :disabled="loading"
       class="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
     >
-      <span v-if="loading">Procesando…</span>
-      <span v-else>{{ isRegister ? "Crear cuenta" : "Entrar" }}</span>
+      <span v-if="loading">{{ t("common.processing") }}</span>
+      <span v-else>{{
+        isRegister ? t("auth.submitRegister") : t("auth.submitLogin")
+      }}</span>
     </button>
   </form>
 </template>

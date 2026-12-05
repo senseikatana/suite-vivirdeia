@@ -1,14 +1,27 @@
 <script setup lang="ts">
 import { reactive, ref } from "vue";
 import type { DataColumn } from "@/lib/data-table";
+import { translate } from "@/lib/translate";
 
-const props = defineProps<{
-  table: string;
-  columns: DataColumn[];
-  rows: Record<string, unknown>[];
-  title: string;
-  emptyLabel?: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    table: string;
+    columns: DataColumn[];
+    rows: Record<string, unknown>[];
+    title: string;
+    emptyLabel?: string;
+    messages?: unknown;
+    enumLabels?: Record<string, string>;
+  }>(),
+  { emptyLabel: undefined, messages: undefined, enumLabels: undefined },
+);
+
+const t = (key: string, params?: Record<string, string | number>) =>
+  translate(props.messages, key, params);
+
+function optionLabel(column: DataColumn, option: string): string {
+  return column.labels?.[option] ?? props.enumLabels?.[option] ?? option;
+}
 
 const items = ref<Record<string, unknown>[]>([...props.rows]);
 const editingId = ref<string | null>(null);
@@ -73,7 +86,7 @@ async function request(
 function validate(values: Record<string, string>): string | null {
   for (const column of props.columns) {
     if (column.required && !values[column.key]?.trim()) {
-      return `"${column.label}" es obligatorio.`;
+      return t("common.requiredField", { field: column.label });
     }
   }
   return null;
@@ -90,7 +103,7 @@ async function submitCreate() {
   try {
     const data = await request("POST", { ...newRow });
     if (data.row) items.value.unshift(data.row as Record<string, unknown>);
-    notice.value = "Registro creado.";
+    notice.value = t("common.recordCreated");
     resetCreate();
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
@@ -128,7 +141,7 @@ async function submitEdit() {
     if (index >= 0 && data.row) {
       items.value[index] = data.row as Record<string, unknown>;
     }
-    notice.value = "Registro actualizado.";
+    notice.value = t("common.recordUpdated");
     editingId.value = null;
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
@@ -139,7 +152,7 @@ async function submitEdit() {
 
 async function removeRow(row: Record<string, unknown>) {
   const id = String(row.id);
-  if (!window.confirm("¿Eliminar este registro? Esta acción no se puede deshacer.")) {
+  if (!window.confirm(t("common.confirmDeleteRecord"))) {
     return;
   }
   busy.value = true;
@@ -147,7 +160,7 @@ async function removeRow(row: Record<string, unknown>) {
   try {
     await request("DELETE", { id });
     items.value = items.value.filter((item) => String(item.id) !== id);
-    notice.value = "Registro eliminado.";
+    notice.value = t("common.recordDeleted");
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
@@ -167,7 +180,12 @@ const inputClass =
           {{ title }}
         </h1>
         <p class="text-sm text-muted-foreground">
-          {{ items.length }} registro{{ items.length === 1 ? "" : "s" }}
+          {{ items.length }}
+          {{
+            items.length === 1
+              ? t("common.records")
+              : t("common.recordsPlural")
+          }}
         </p>
       </div>
       <button
@@ -175,7 +193,7 @@ const inputClass =
         class="rounded-md bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         @click="showCreate ? resetCreate() : startCreate()"
       >
-        {{ showCreate ? "Cancelar" : "Añadir" }}
+        {{ showCreate ? t("common.cancel") : t("common.addRecord") }}
       </button>
     </header>
 
@@ -220,7 +238,7 @@ const inputClass =
               :key="option"
               :value="option"
             >
-              {{ option }}
+              {{ optionLabel(column, option) }}
             </option>
           </select>
           <textarea
@@ -245,7 +263,7 @@ const inputClass =
           class="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-accent"
           @click="resetCreate"
         >
-          Cancelar
+          {{ t("common.cancel") }}
         </button>
         <button
           type="button"
@@ -253,7 +271,7 @@ const inputClass =
           :disabled="busy"
           @click="submitCreate"
         >
-          {{ busy ? "Guardando…" : "Crear" }}
+          {{ busy ? t("common.saving") : t("common.create") }}
         </button>
       </div>
     </div>
@@ -274,7 +292,7 @@ const inputClass =
               <th
                 class="whitespace-nowrap px-3 py-2.5 text-right font-mono text-[11px] uppercase tracking-wider text-muted-foreground"
               >
-                Acciones
+                {{ t("common.actions") }}
               </th>
             </tr>
           </thead>
@@ -284,7 +302,7 @@ const inputClass =
                 :colspan="columns.length + 1"
                 class="px-3 py-10 text-center text-sm text-muted-foreground"
               >
-                {{ emptyLabel ?? "Todavía no hay registros." }}
+                {{ emptyLabel ?? t("common.noRecords") }}
               </td>
             </tr>
             <tr
@@ -312,7 +330,7 @@ const inputClass =
                       :key="option"
                       :value="option"
                     >
-                      {{ option }}
+                      {{ optionLabel(column, option) }}
                     </option>
                   </select>
                   <textarea
@@ -348,14 +366,14 @@ const inputClass =
                     :disabled="busy"
                     @click="submitEdit"
                   >
-                    Guardar
+                    {{ t("common.save") }}
                   </button>
                   <button
                     type="button"
                     class="rounded-md border border-border px-2.5 py-1 text-xs hover:bg-accent"
                     @click="cancelEdit"
                   >
-                    Cancelar
+                    {{ t("common.cancel") }}
                   </button>
                 </div>
                 <div
@@ -367,7 +385,7 @@ const inputClass =
                     class="rounded-md border border-border px-2.5 py-1 text-xs hover:bg-accent"
                     @click="startEdit(row)"
                   >
-                    Editar
+                    {{ t("common.edit") }}
                   </button>
                   <button
                     type="button"
@@ -375,7 +393,7 @@ const inputClass =
                     :disabled="busy"
                     @click="removeRow(row)"
                   >
-                    Eliminar
+                    {{ t("common.delete") }}
                   </button>
                 </div>
               </td>

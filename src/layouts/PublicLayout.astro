@@ -1,0 +1,84 @@
+---
+import { ClientRouter } from "astro:transitions";
+import LanguageMenu from "@/components/LanguageMenu.astro";
+import ThemeMenu from "@/components/ThemeMenu.astro";
+import ThemeScript from "@/components/ThemeScript.astro";
+import {
+  createTranslator,
+  defaultLocale,
+  localizePath,
+  stripLocale,
+} from "@/i18n";
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+const locale = Astro.locals.locale ?? defaultLocale;
+const t = createTranslator(locale);
+const brand = t("brand");
+const { pathname } = stripLocale(Astro.url.pathname);
+const languagePath = `${pathname}${Astro.url.search}`;
+---
+
+<!doctype html>
+<html lang={locale} class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta
+      name="description"
+      content={description ?? t("support.intro")}
+    />
+    <title>{title ?? t("support.pageTitle")} · {brand}</title>
+    <ClientRouter />
+    <ThemeScript />
+  </head>
+  <body class="min-h-full antialiased">
+    <div class="flex min-h-screen flex-col">
+      <header class="border-b border-border bg-background/80 backdrop-blur">
+        <div
+          class="mx-auto flex h-16 w-full max-w-4xl items-center justify-between gap-3 px-4 sm:px-6"
+        >
+          <a
+            href={localizePath(locale, "/")}
+            class="flex items-center gap-2"
+          >
+            <span
+              class="grid h-9 w-9 place-items-center rounded-lg bg-primary font-mono text-sm font-bold text-primary-foreground"
+              >S</span
+            >
+            <span class="text-sm font-semibold tracking-tight">{brand}</span>
+          </a>
+
+          <div class="flex items-center gap-2">
+            <ThemeMenu locale={locale} />
+            <LanguageMenu locale={locale} path={languagePath} />
+          </div>
+        </div>
+      </header>
+
+      <main class="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 lg:py-12">
+        <slot />
+      </main>
+
+      <footer class="border-t border-border">
+        <div
+          class="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted-foreground sm:px-6"
+        >
+          <span>© {new Date().getFullYear()} {brand}</span>
+          <a
+            href={localizePath(locale, "/login")}
+            class="hover:text-foreground"
+          >
+            {t("auth.signIn")}
+          </a>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

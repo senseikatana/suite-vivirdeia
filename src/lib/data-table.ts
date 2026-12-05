@@ -4,5 +4,7 @@ export interface DataColumn {
   label: string;
   type?: "text" | "textarea" | "select";
   options?: string[];
+  /** Etiquetas visibles para los valores de un `select` (opcional). */
+  labels?: Record<string, string>;
   required?: boolean;
 }

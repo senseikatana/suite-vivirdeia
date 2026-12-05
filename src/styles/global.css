@@ -219,3 +219,104 @@
   margin: 1rem 0;
   border-color: var(--border);
 }
+
+/* ---------------------------------------------------------------------------
+ * Panel lateral plegable (sin isla Vue).
+ * ------------------------------------------------------------------------- */
+
+.sidebar-scrim {
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  html[data-sidebar="collapsed"] .sidebar {
+    width: 4.5rem;
+  }
+
+  html[data-sidebar="collapsed"] .sidebar-label,
+  html[data-sidebar="collapsed"] .sidebar-brand-mark,
+  html[data-sidebar="collapsed"] .sidebar-collapse-button {
+    display: none !important;
+  }
+
+  html[data-sidebar="collapsed"] .sidebar-expand-button {
+    display: grid;
+  }
+
+  html[data-sidebar="collapsed"] .sidebar-link {
+    justify-content: center;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+
+  html[data-sidebar="collapsed"] .sidebar nav {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+}
+
+@media (max-width: 1023px) {
+  html[data-mobile-sidebar="open"] .sidebar {
+    transform: translateX(0);
+  }
+
+  html[data-mobile-sidebar="open"] .sidebar-scrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Menús de tema/idioma y opciones activas.
+ * ------------------------------------------------------------------------- */
+
+.theme-option[data-active="true"] {
+  background: var(--accent);
+  font-weight: 500;
+}
+
+.theme-check {
+  visibility: hidden;
+}
+
+.theme-option[data-active="true"] .theme-check {
+  visibility: visible;
+}
+
+/* ---------------------------------------------------------------------------
+ * Chat público (burbujas).
+ * ------------------------------------------------------------------------- */
+
+.chat-bubble {
+  max-width: min(46rem, 88%);
+  border-radius: 0.85rem;
+  padding: 0.6rem 0.85rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.chat-bubble-user {
+  margin-left: auto;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.chat-bubble-assistant {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.chat-bubble-human {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.chat-bubble-system {
+  margin-inline: auto;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  text-align: center;
+}

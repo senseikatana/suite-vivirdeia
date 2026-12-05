@@ -3,52 +3,66 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import AssistantChat from "@/components/AssistantChat.vue";
 import { describeAI, getEnv } from "@/lib/server/env";
 import { getProjectContext } from "@/lib/server/project-context";
+import {
+  createTranslator,
+  defaultLocale,
+  getMessages,
+  localizePath,
+} from "@/i18n";
+
+const locale = Astro.locals.locale ?? defaultLocale;
+const t = createTranslator(locale);
+const lp = (path: string) => localizePath(locale, path);
 
 const env = getEnv(Astro.locals);
 const ai = describeAI(env);
 const user = Astro.locals.user;
 
 if (!user) {
-  return Astro.redirect("/login");
+  return Astro.redirect(lp("/login"));
 }
 
 const project = await getProjectContext();
 ---
 
-<BaseLayout title="Asistente" active="/assistant">
+<BaseLayout title={t("assistant.title")} active="/assistant">
   <div class="space-y-6">
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div>
         <p
           class="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground"
         >
-          Copiloto
+          {t("assistant.eyebrow")}
         </p>
-        <h1 class="text-3xl font-semibold tracking-tight">Asistente IA</h1>
+        <h1 class="text-3xl font-semibold tracking-tight">
+          {t("assistant.heading")}
+        </h1>
         <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Trabaja con muy poca información: propone supuestos, te guía paso a
-          paso y lee las URLs que pegues para ayudarte a rediseñar una web o app
-          existente.
+          {t("assistant.intro")}
         </p>
       </div>
       <div
         class="rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground"
       >
         <p>
-          <span class="font-medium text-foreground">Motor:</span>
+          <span class="font-medium text-foreground">{t("assistant.engine")}:</span>
           {ai.provider} · {ai.model}
         </p>
         <p class="mt-0.5">
-          <span class="font-medium text-foreground">Contexto:</span>
+          <span class="font-medium text-foreground">{t("assistant.context")}:</span>
           {
             project.files.length > 0
               ? project.files.map((file) => file.name).join(", ")
-              : "sin AGENTS.md/README.md"
+              : t("assistant.noContext")
           }
         </p>
       </div>
     </header>
 
-    <AssistantChat client:load />
+    <AssistantChat
+      client:load
+      messages={getMessages(locale)}
+      base={lp("").replace(/\/$/, "")}
+    />
   </div>
 </BaseLayout>

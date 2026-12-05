@@ -3,30 +3,44 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import WebhooksPanel from "@/components/WebhooksPanel.vue";
 import { listWebhooks } from "@/lib/integrations/store";
 import { getEnv } from "@/lib/server/env";
+import {
+  createTranslator,
+  defaultLocale,
+  getMessages,
+  localizePath,
+} from "@/i18n";
+
+const locale = Astro.locals.locale ?? defaultLocale;
+const t = createTranslator(locale);
+const lp = (path: string) => localizePath(locale, path);
 
 const env = getEnv(Astro.locals);
 const user = Astro.locals.user;
 
 if (!user) {
-  return Astro.redirect("/login");
+  return Astro.redirect(lp("/login"));
 }
 
 const webhooks = await listWebhooks(env, user.id);
 ---
 
-<BaseLayout title="Webhooks" active="/settings">
+<BaseLayout title={t("webhooks.title")} active="/settings">
   <div class="space-y-6">
     <header>
-      <a href="/settings" class="text-xs text-muted-foreground hover:text-foreground">
-        ← Ajustes
+      <a
+        href={lp("/settings")}
+        class="text-xs text-muted-foreground hover:text-foreground"
+      >
+        {t("webhooks.back")}
       </a>
-      <h1 class="mt-2 text-3xl font-semibold tracking-tight">Webhooks</h1>
+      <h1 class="mt-2 text-3xl font-semibold tracking-tight">
+        {t("webhooks.heading")}
+      </h1>
       <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
-        Conecta la suite con Zapier, n8n, Make o tu propio backend. Cada envío
-        incluye una firma HMAC-SHA256 que puedes verificar en destino.
+        {t("webhooks.intro")}
       </p>
     </header>
 
-    <WebhooksPanel client:load webhooks={webhooks} />
+    <WebhooksPanel client:load webhooks={webhooks} messages={getMessages(locale)} />
   </div>
 </BaseLayout>

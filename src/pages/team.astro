@@ -1,0 +1,65 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import TeamInbox from "@/components/TeamInbox.vue";
+import { isWhatsAppConfigured } from "@/lib/server/whatsapp";
+import { getEnv } from "@/lib/server/env";
+import {
+  createTranslator,
+  defaultLocale,
+  getMessages,
+  localizePath,
+} from "@/i18n";
+
+const locale = Astro.locals.locale ?? defaultLocale;
+const t = createTranslator(locale);
+const lp = (path: string) => localizePath(locale, path);
+
+const env = getEnv(Astro.locals);
+const user = Astro.locals.user;
+
+if (!user) {
+  return Astro.redirect(lp("/login"));
+}
+
+const whatsappReady = isWhatsAppConfigured(env);
+---
+
+<BaseLayout title={t("team.title")} active="/team">
+  <div class="space-y-6">
+    <header class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <p
+          class="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground"
+        >
+          {t("team.eyebrow")}
+        </p>
+        <h1 class="text-3xl font-semibold tracking-tight">
+          {t("team.heading")}
+        </h1>
+        <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
+          {t("team.intro")}
+        </p>
+      </div>
+      <a
+        href={lp("/support")}
+        class="rounded-md border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
+      >
+        {t("support.pageTitle")} →
+      </a>
+    </header>
+
+    {
+      !whatsappReady && (
+        <p class="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+          {t("team.notConfigured")}
+        </p>
+      )
+    }
+
+    <TeamInbox
+      client:load
+      messages={getMessages(locale)}
+      base={lp("").replace(/\/$/, "")}
+    />
+  </div>
+</BaseLayout>

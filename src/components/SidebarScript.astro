@@ -1,0 +1,79 @@
+---
+/**
+ * Estado del panel lateral sin isla Vue.
+ *
+ * - Escritorio: `html[data-sidebar="collapsed"]` deja el panel en modo iconos.
+ * - Móvil: `html[data-mobile-sidebar="open"]` abre el cajón.
+ * Se guarda en localStorage y se reaplica tras cada View Transition.
+ */
+---
+
+<script is:inline>
+  (() => {
+    const KEY = "suite:sidebar";
+    const root = document.documentElement;
+
+    const apply = () => {
+      let saved = "expanded";
+      try {
+        saved = localStorage.getItem(KEY) || "expanded";
+      } catch {
+        /* sin localStorage */
+      }
+      root.dataset.sidebar = saved === "collapsed" ? "collapsed" : "expanded";
+      root.dataset.mobileSidebar = "closed";
+
+      for (const button of document.querySelectorAll("[data-sidebar-collapse]")) {
+        button.setAttribute(
+          "aria-expanded",
+          root.dataset.sidebar !== "collapsed" ? "true" : "false",
+        );
+      }
+    };
+
+    apply();
+
+    if (!window.__suiteSidebarBound) {
+      window.__suiteSidebarBound = true;
+
+      document.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+
+        if (target.closest("[data-sidebar-collapse]")) {
+          const collapsed = root.dataset.sidebar !== "collapsed";
+          root.dataset.sidebar = collapsed ? "collapsed" : "expanded";
+          try {
+            localStorage.setItem(KEY, root.dataset.sidebar);
+          } catch {
+            /* ignorar */
+          }
+          apply();
+          return;
+        }
+
+        if (target.closest("[data-sidebar-open]")) {
+          root.dataset.mobileSidebar = "open";
+          return;
+        }
+
+        if (target.closest("[data-sidebar-close]")) {
+          root.dataset.mobileSidebar = "closed";
+          return;
+        }
+
+        if (target.closest(".sidebar a")) {
+          root.dataset.mobileSidebar = "closed";
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          root.dataset.mobileSidebar = "closed";
+        }
+      });
+    }
+
+    document.addEventListener("astro:page-load", apply);
+  })();
+</script>

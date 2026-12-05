@@ -1,11 +1,20 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
+import { Monitor, Moon, Sun } from "@lucide/vue";
 import { getStoredTheme, setTheme, type Theme } from "@/lib/theme";
+import { translate } from "@/lib/translate";
 
 const props = defineProps<{
   user: { name: string; email: string };
   ai: { provider: string; model: string; url: string };
+  messages?: unknown;
+  knowledgePath?: string;
+  webhooksPath?: string;
+  teamPath?: string;
 }>();
+
+const t = (key: string, params?: Record<string, string | number>) =>
+  translate(props.messages, key, params);
 
 const theme = ref<Theme>("system");
 const name = ref(props.user.name);
@@ -13,10 +22,15 @@ const saving = ref(false);
 const error = ref<string | null>(null);
 const notice = ref<string | null>(null);
 
-const themes: { value: Theme; label: string; hint: string; icon: string }[] = [
-  { value: "light", label: "Claro", hint: "Fondo blanco", icon: "☀" },
-  { value: "dark", label: "Oscuro", hint: "Fondo negro", icon: "☾" },
-  { value: "system", label: "Sistema", hint: "Según tu dispositivo", icon: "◐" },
+const themes = [
+  { value: "light" as const, label: t("theme.light"), hint: t("theme.lightHint"), icon: Sun },
+  { value: "dark" as const, label: t("theme.dark"), hint: t("theme.darkHint"), icon: Moon },
+  {
+    value: "system" as const,
+    label: t("theme.system"),
+    hint: t("theme.systemHint"),
+    icon: Monitor,
+  },
 ];
 
 onMounted(() => {
@@ -34,11 +48,11 @@ async function saveProfile() {
 
   const clean = name.value.trim();
   if (!clean) {
-    error.value = "El nombre no puede estar vacío.";
+    error.value = t("settings.nameEmpty");
     return;
   }
   if (clean === props.user.name) {
-    notice.value = "No hay cambios que guardar.";
+    notice.value = t("settings.noChanges");
     return;
   }
 
@@ -55,9 +69,11 @@ async function saveProfile() {
       error?: string;
     } | null;
     if (!res.ok) {
-      throw new Error(data?.message ?? data?.error ?? `Error HTTP ${res.status}`);
+      throw new Error(
+        data?.message ?? data?.error ?? `Error HTTP ${res.status}`,
+      );
     }
-    notice.value = "Perfil actualizado.";
+    notice.value = t("settings.profileUpdated");
     window.setTimeout(() => window.location.reload(), 600);
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
@@ -75,10 +91,10 @@ const inputClass =
     <!-- Apariencia -->
     <section class="rounded-xl border border-border bg-card p-5">
       <h2 class="text-base font-semibold">
-        Apariencia
+        {{ t("settings.appearance") }}
       </h2>
       <p class="mt-0.5 text-sm text-muted-foreground">
-        Elige el tema de la interfaz. Se guarda en este dispositivo.
+        {{ t("settings.appearanceHint") }}
       </p>
       <div class="mt-4 grid gap-2 sm:grid-cols-3">
         <button
@@ -93,13 +109,16 @@ const inputClass =
           "
           @click="choose(option.value)"
         >
-          <span
-            class="text-lg"
+          <component
+            :is="option.icon"
+            class="mt-0.5 h-5 w-5"
             aria-hidden="true"
-          >{{ option.icon }}</span>
+          />
           <span>
             <span class="block text-sm font-medium">{{ option.label }}</span>
-            <span class="block text-xs text-muted-foreground">{{ option.hint }}</span>
+            <span class="block text-xs text-muted-foreground">{{
+              option.hint
+            }}</span>
           </span>
         </button>
       </div>
@@ -108,15 +127,17 @@ const inputClass =
     <!-- Perfil -->
     <section class="rounded-xl border border-border bg-card p-5">
       <h2 class="text-base font-semibold">
-        Perfil
+        {{ t("settings.profile") }}
       </h2>
       <p class="mt-0.5 text-sm text-muted-foreground">
-        Tu identidad dentro de la suite.
+        {{ t("settings.profileHint") }}
       </p>
 
       <div class="mt-4 grid gap-4 sm:grid-cols-2">
         <label class="block text-sm">
-          <span class="mb-1 block text-xs font-medium text-muted-foreground">Nombre</span>
+          <span class="mb-1 block text-xs font-medium text-muted-foreground">{{
+            t("settings.name")
+          }}</span>
           <input
             v-model="name"
             type="text"
@@ -124,7 +145,9 @@ const inputClass =
           >
         </label>
         <label class="block text-sm">
-          <span class="mb-1 block text-xs font-medium text-muted-foreground">Email</span>
+          <span class="mb-1 block text-xs font-medium text-muted-foreground">{{
+            t("settings.email")
+          }}</span>
           <input
             :value="user.email"
             type="email"
@@ -155,7 +178,7 @@ const inputClass =
           :disabled="saving"
           @click="saveProfile"
         >
-          {{ saving ? "Guardando…" : "Guardar cambios" }}
+          {{ saving ? t("settings.saving") : t("settings.saveChanges") }}
         </button>
       </div>
     </section>
@@ -163,15 +186,15 @@ const inputClass =
     <!-- IA -->
     <section class="rounded-xl border border-border bg-card p-5">
       <h2 class="text-base font-semibold">
-        Motor de IA
+        {{ t("settings.ai") }}
       </h2>
       <p class="mt-0.5 text-sm text-muted-foreground">
-        Configuración global de generación (definida en el servidor).
+        {{ t("settings.aiHint") }}
       </p>
       <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-3">
         <div class="rounded-lg border border-border px-3 py-2.5">
           <dt class="text-xs text-muted-foreground">
-            Proveedor
+            {{ t("settings.provider") }}
           </dt>
           <dd class="mt-0.5 font-medium capitalize">
             {{ ai.provider }}
@@ -179,7 +202,7 @@ const inputClass =
         </div>
         <div class="rounded-lg border border-border px-3 py-2.5">
           <dt class="text-xs text-muted-foreground">
-            Modelo
+            {{ t("settings.model") }}
           </dt>
           <dd class="mt-0.5 truncate font-medium">
             {{ ai.model }}
@@ -187,7 +210,7 @@ const inputClass =
         </div>
         <div class="rounded-lg border border-border px-3 py-2.5">
           <dt class="text-xs text-muted-foreground">
-            Endpoint
+            {{ t("settings.endpoint") }}
           </dt>
           <dd class="mt-0.5 truncate font-medium">
             {{ ai.url || "—" }}
@@ -199,33 +222,48 @@ const inputClass =
     <!-- Conocimiento -->
     <section class="rounded-xl border border-border bg-card p-5">
       <h2 class="text-base font-semibold">
-        Base de conocimiento
+        {{ t("settings.knowledge") }}
       </h2>
       <p class="mt-0.5 text-sm text-muted-foreground">
-        Documentos que el asistente usa como fuente: servicios, precios, tono,
-        preguntas frecuentes o páginas importadas.
+        {{ t("settings.knowledgeHint") }}
       </p>
       <a
-        href="/settings/knowledge"
+        :href="knowledgePath ?? '/settings/knowledge'"
         class="mt-3 inline-block rounded-md border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
       >
-        Gestionar conocimiento
+        {{ t("settings.manageKnowledge") }}
+      </a>
+    </section>
+
+    <!-- Equipo -->
+    <section class="rounded-xl border border-border bg-card p-5">
+      <h2 class="text-base font-semibold">
+        {{ t("settings.team") }}
+      </h2>
+      <p class="mt-0.5 text-sm text-muted-foreground">
+        {{ t("settings.teamHint") }}
+      </p>
+      <a
+        :href="teamPath ?? '/team'"
+        class="mt-3 inline-block rounded-md border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
+      >
+        {{ t("settings.manageTeam") }}
       </a>
     </section>
 
     <!-- Integraciones -->
     <section class="rounded-xl border border-border bg-card p-5">
       <h2 class="text-base font-semibold">
-        Integraciones
+        {{ t("settings.integrations") }}
       </h2>
       <p class="mt-0.5 text-sm text-muted-foreground">
-        Webhooks firmados para conectar la suite con otras herramientas.
+        {{ t("settings.integrationsHint") }}
       </p>
       <a
-        href="/settings/webhooks"
+        :href="webhooksPath ?? '/settings/webhooks'"
         class="mt-3 inline-block rounded-md border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent"
       >
-        Gestionar webhooks
+        {{ t("settings.manageWebhooks") }}
       </a>
     </section>
   </div>

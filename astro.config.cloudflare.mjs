@@ -13,6 +13,13 @@ import cloudflare from "@astrojs/cloudflare";
  */
 export default defineConfig({
   output: "server",
+  // El enrutado de idiomas es manual: el middleware reescribe `/en/...` a la
+  // ruta interna sin prefijo y fija `locals.locale`. Astro no redirige nada.
+  i18n: {
+    defaultLocale: "es",
+    locales: ["es", "ca", "en", "fr"],
+    routing: "manual",
+  },
   adapter: cloudflare({
     // Sin sesiones de Astro (Better Auth gestiona la suya).
     // Sin binding de imágenes: la app no transforma imágenes.

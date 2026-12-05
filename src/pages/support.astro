@@ -1,0 +1,51 @@
+---
+import PublicLayout from "@/layouts/PublicLayout.astro";
+import SupportChat from "@/components/SupportChat.vue";
+import { getEnv } from "@/lib/server/env";
+import { whatsappLink } from "@/lib/server/whatsapp";
+import {
+  createTranslator,
+  defaultLocale,
+  getMessages,
+} from "@/i18n";
+
+const locale = Astro.locals.locale ?? defaultLocale;
+const t = createTranslator(locale);
+const brand = t("brand");
+
+const env = getEnv(Astro.locals);
+const whatsapp = whatsappLink(
+  env,
+  t("support.whatsappPrefill", { brand }),
+);
+---
+
+<PublicLayout title={t("support.pageTitle")}>
+  <div class="mx-auto max-w-2xl space-y-6">
+    <header class="space-y-2 text-center">
+      <p
+        class="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground"
+      >
+        {t("support.eyebrow")}
+      </p>
+      <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">
+        {t("support.heading")}
+      </h1>
+      <p class="mx-auto max-w-xl text-sm text-muted-foreground">
+        {t("support.intro")}
+      </p>
+    </header>
+
+    <SupportChat
+      client:load
+      messages={getMessages(locale)}
+      locale={locale}
+      brand={brand}
+      whatsapp={whatsapp}
+    />
+
+    <p class="text-center text-[11px] text-muted-foreground">
+      {t("support.poweredBy", { brand })}
+    </p>
+  </div>
+</PublicLayout>

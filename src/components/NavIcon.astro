@@ -1,0 +1,40 @@
+---
+import {
+  Activity,
+  BookOpen,
+  Contact,
+  FolderOpen,
+  LayoutDashboard,
+  LifeBuoy,
+  Megaphone,
+  MessagesSquare,
+  Settings,
+  Sparkles,
+  Users,
+} from "@lucide/astro";
+
+interface Props {
+  name: string;
+  class?: string;
+}
+
+const { name, class: className = "h-4 w-4" } = Astro.props;
+
+const icons = {
+  dashboard: LayoutDashboard,
+  assistant: Sparkles,
+  projects: FolderOpen,
+  clients: Users,
+  contacts: Contact,
+  campaigns: Megaphone,
+  activity: Activity,
+  team: MessagesSquare,
+  settings: Settings,
+  knowledge: BookOpen,
+  support: LifeBuoy,
+} as const;
+
+const Icon = icons[name as keyof typeof icons] ?? Sparkles;
+---
+
+<Icon class={className} aria-hidden="true" />

@@ -14,6 +14,15 @@ export interface ServerEnv extends ToolEnv {
   APP_ORIGIN: string;
   APP_ORIGIN_REMOTE?: string;
   SECRETS_KEY: string;
+  /** WhatsApp Cloud API (opcional). */
+  WHATSAPP_TOKEN?: string;
+  WHATSAPP_PHONE_NUMBER_ID?: string;
+  WHATSAPP_VERIFY_TOKEN?: string;
+  WHATSAPP_APP_SECRET?: string;
+  /** Número público de WhatsApp para el botón de la ayuda (E.164 sin +). */
+  WHATSAPP_PUBLIC_NUMBER?: string;
+  /** Cuenta que recibe las conversaciones públicas (por defecto, la más antigua). */
+  SUPPORT_OWNER_EMAIL?: string;
 }
 
 export type EnvRecord = Record<string, string | undefined>;
@@ -111,5 +120,12 @@ export function buildServerEnv(
     GROQ_MODEL: read("GROQ_MODEL"),
     ANTHROPIC_API_KEY: read("ANTHROPIC_API_KEY"),
     ANTHROPIC_MODEL: read("ANTHROPIC_MODEL"),
+
+    WHATSAPP_TOKEN: read("WHATSAPP_TOKEN"),
+    WHATSAPP_PHONE_NUMBER_ID: read("WHATSAPP_PHONE_NUMBER_ID"),
+    WHATSAPP_VERIFY_TOKEN: read("WHATSAPP_VERIFY_TOKEN"),
+    WHATSAPP_APP_SECRET: read("WHATSAPP_APP_SECRET"),
+    WHATSAPP_PUBLIC_NUMBER: read("WHATSAPP_PUBLIC_NUMBER"),
+    SUPPORT_OWNER_EMAIL: read("SUPPORT_OWNER_EMAIL"),
   };
 }

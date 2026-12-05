@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from "vue";
+import { translate } from "@/lib/translate";
 
 /**
  * Asistente de IA del dashboard.
@@ -35,11 +36,25 @@ const props = withDefaults(
     starter?: string;
     floating?: boolean;
     page?: { path?: string; title?: string };
+    messages?: unknown;
+    /** Prefijo de idioma (`/en`), sin barra final. */
+    base?: string;
   }>(),
-  { compact: false, starter: "", floating: false, page: undefined },
+  {
+    compact: false,
+    starter: "",
+    floating: false,
+    page: undefined,
+    messages: undefined,
+    base: "",
+  },
 );
 
-const messages = ref<ChatMessage[]>([]);
+const t = (key: string, params?: Record<string, string | number>) =>
+  translate(props.messages, key, params);
+const lp = (path: string) => `${props.base}${path}`;
+
+const chatMessages = ref<ChatMessage[]>([]);
 const draft = ref(props.starter);
 const manualUrl = ref("");
 const useProject = ref(true);
@@ -57,35 +72,29 @@ const detectedUrl = computed(() => draft.value.match(URL_RE)?.[0] ?? "");
 const effectiveUrl = computed(
   () => manualUrl.value.trim() || detectedUrl.value,
 );
-const hasConversation = computed(() => messages.value.length > 0);
+const hasConversation = computed(() => chatMessages.value.length > 0);
 
 const starters = [
   {
-    label: "Tengo una idea vaga",
-    prompt:
-      "Tengo una idea vaga y quiero convertirla en algo concreto. Hazme 3 supuestos razonables y propón el alcance mínimo de una v1.",
+    label: t("assistant.starters.vague"),
+    prompt: t("assistant.starters.vaguePrompt"),
   },
   {
-    label: "Rediseñar una web",
-    prompt:
-      "Quiero rediseñar esta web: https:// — léela y dame diagnóstico, arquitectura de información y plan por fases.",
+    label: t("assistant.starters.redesign"),
+    prompt: t("assistant.starters.redesignPrompt"),
   },
   {
-    label: "Qué construyo primero",
-    prompt:
-      "Si solo tengo dos semanas, ¿qué construyo primero y qué dejo fuera? Prioriza por impacto y riesgo.",
+    label: t("assistant.starters.first"),
+    prompt: t("assistant.starters.firstPrompt"),
   },
   {
-    label: "Brief para generar código",
-    prompt:
-      "Convierte mi idea en un brief técnico listo para pegar en Cursor/Lovable: alcance, modelo de datos, permisos y flujo principal.",
+    label: t("assistant.starters.brief"),
+    prompt: t("assistant.starters.briefPrompt"),
   },
 ];
 
 const emptyHint = computed(() =>
-  props.compact
-    ? "Pregunta lo que necesites: la idea más pequeña basta."
-    : "Escríbeme la idea más pequeña que tengas. Si pegas la URL de una web existente, la leeré para guiar el rediseño. También uso tu base de conocimiento.",
+  props.compact ? t("assistant.emptyCompact") : t("assistant.emptyFull"),
 );
 
 onMounted(() => {
@@ -106,7 +115,7 @@ async function send() {
   if (!text || loading.value) return;
 
   error.value = null;
-  messages.value.push({ role: "user", content: text });
+  chatMessages.value.push({ role: "user", content: text });
   draft.value = "";
   loading.value = true;
   await scrollToEnd();
@@ -117,7 +126,7 @@ async function send() {
       headers: { "content-type": "application/json" },
       credentials: "include",
       body: JSON.stringify({
-        messages: messages.value,
+        messages: chatMessages.value,
         url: effectiveUrl.value || undefined,
         useProjectContext: useProject.value,
         useKnowledge: useKnowledge.value,
@@ -136,11 +145,11 @@ async function send() {
       throw new Error(data?.error ?? `Error HTTP ${res.status}`);
     }
 
-    messages.value.push({ role: "assistant", content: data.reply });
+    chatMessages.value.push({ role: "assistant", content: data.reply });
     if (data.context) context.value = data.context;
   } catch (err) {
     // Se retira el mensaje del usuario para que pueda reintentar sin duplicar.
-    messages.value.pop();
+    chatMessages.value.pop();
     draft.value = text;
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
@@ -164,7 +173,7 @@ async function copy(index: number, content: string) {
       if (copiedIndex.value === index) copiedIndex.value = null;
     }, 1500);
   } catch {
-    error.value = "No se pudo copiar al portapapeles.";
+    error.value = t("common.copyFailed");
   }
 }
 
@@ -180,7 +189,7 @@ async function saveMessage(index: number, content: string) {
       credentials: "include",
       body: JSON.stringify({
         content,
-        messages: messages.value.slice(0, index + 1),
+        messages: chatMessages.value.slice(0, index + 1),
       }),
     });
     const data = (await res.json().catch(() => null)) as {
@@ -200,7 +209,7 @@ async function saveMessage(index: number, content: string) {
 }
 
 function reset() {
-  messages.value = [];
+  chatMessages.value = [];
   context.value = null;
   error.value = null;
   draft.value = "";
@@ -227,7 +236,7 @@ function reset() {
         <span
           class="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground"
         >
-          asistente
+          {{ t("assistant.title") }}
         </span>
       </div>
       <div class="flex items-center gap-2">
@@ -249,7 +258,7 @@ function reset() {
             type="checkbox"
             class="h-3.5 w-3.5 accent-foreground"
           >
-          Conocimiento
+          {{ t("nav.knowledge") }}
         </label>
         <button
           v-if="hasConversation"
@@ -257,7 +266,7 @@ function reset() {
           class="rounded-md border border-border px-2 py-1 text-[11px] transition-colors hover:bg-accent"
           @click="reset"
         >
-          Nueva
+          {{ t("assistant.new") }}
         </button>
       </div>
     </div>
@@ -295,7 +304,7 @@ function reset() {
       </div>
 
       <div
-        v-for="(message, index) in messages"
+        v-for="(message, index) in chatMessages"
         :key="index"
         class="flex"
         :class="message.role === 'user' ? 'justify-end' : 'justify-start'"
@@ -320,7 +329,11 @@ function reset() {
               class="text-[11px] text-muted-foreground hover:text-foreground"
               @click="copy(index, message.content)"
             >
-              {{ copiedIndex === index ? "Copiado ✓" : "Copiar" }}
+              {{
+                copiedIndex === index
+                  ? t("assistant.copied")
+                  : t("assistant.copy")
+              }}
             </button>
             <button
               type="button"
@@ -330,18 +343,18 @@ function reset() {
             >
               {{
                 savedProjects[index]
-                  ? "Guardado ✓"
+                  ? t("assistant.saved")
                   : savingIndex === index
-                    ? "Guardando…"
-                    : "Guardar"
+                    ? t("assistant.saving")
+                    : t("assistant.save")
               }}
             </button>
             <a
               v-if="savedProjects[index]"
-              :href="`/projects/${savedProjects[index]}`"
+              :href="lp(`/projects/${savedProjects[index]}`)"
               class="text-[11px] font-medium text-foreground underline-offset-2 hover:underline"
             >
-              Ver proyecto →
+              {{ t("assistant.viewProject") }}
             </a>
           </div>
         </div>
@@ -352,7 +365,7 @@ function reset() {
         class="flex items-center gap-2 text-xs text-muted-foreground"
       >
         <span class="h-2 w-2 animate-pulse rounded-full bg-foreground/60" />
-        Pensando…
+        {{ t("assistant.thinking") }}
       </div>
     </div>
 
@@ -365,14 +378,18 @@ function reset() {
         v-if="context.project.used"
         class="rounded-full border border-border px-2 py-0.5"
       >
-        contexto: {{ context.project.files.map((f) => f.name).join(" · ") }}
+        {{
+          t("assistant.contextLabel", {
+            files: context.project.files.map((f) => f.name).join(" · "),
+          })
+        }}
       </span>
       <span
         v-if="context.knowledge?.used"
         class="rounded-full border border-border px-2 py-0.5"
         :title="context.knowledge.docs.map((d) => d.title).join('\n')"
       >
-        conocimiento:
+        {{ t("nav.knowledge") }}:
         {{ context.knowledge.docs.map((d) => d.title).join(" · ") }}
       </span>
       <span
@@ -387,8 +404,13 @@ function reset() {
       >
         {{
           context.site.ok
-            ? `web leída: ${context.site.title} (${context.site.chars} chars)`
-            : `no se pudo leer la web: ${context.site.error ?? "error"}`
+            ? t("assistant.webRead", {
+              title: context.site.title,
+              chars: context.site.chars,
+            })
+            : t("assistant.webFailed", {
+              error: context.site.error ?? "error",
+            })
         }}
       </span>
     </div>
@@ -407,7 +429,7 @@ function reset() {
         <input
           v-model="manualUrl"
           type="url"
-          placeholder="URL a rediseñar (opcional)"
+          :placeholder="t('assistant.urlPlaceholder')"
           class="min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 py-1.5 text-xs outline-none focus:ring-2 focus:ring-ring"
         >
         <span
@@ -415,7 +437,7 @@ function reset() {
           class="max-w-[16rem] truncate rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground"
           :title="detectedUrl"
         >
-          URL detectada en el mensaje
+          {{ t("assistant.detectedUrl") }}
         </span>
       </div>
 
@@ -423,7 +445,7 @@ function reset() {
         <textarea
           v-model="draft"
           rows="2"
-          placeholder="Escribe tu idea, pega una URL o pide el siguiente paso… (Enter envía, Shift+Enter salto de línea)"
+          :placeholder="t('assistant.composerPlaceholder')"
           class="min-h-[2.75rem] flex-1 resize-y rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
           :disabled="loading"
           @keydown="onKeydown"
@@ -434,11 +456,11 @@ function reset() {
           :disabled="loading || !draft.trim()"
           @click="send"
         >
-          Enviar
+          {{ t("assistant.send") }}
         </button>
       </div>
       <p class="mt-1.5 text-[10px] text-muted-foreground">
-        La IA puede equivocarse. Revisa datos y decisiones antes de ejecutar.
+        {{ t("assistant.disclaimer") }}
       </p>
     </div>
   </div>

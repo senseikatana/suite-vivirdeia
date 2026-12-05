@@ -1,16 +1,20 @@
 import { defineMiddleware } from "astro:middleware";
 import { getAuth } from "@/lib/server/auth";
 import { getEnv } from "@/lib/server/env";
+import { defaultLocale, localizePath, stripLocale, type Locale } from "@/i18n";
 
 /**
- * Rutas públicas (no requieren sesión). Todo lo demás redirige a /login.
+ * Rutas públicas (no requieren sesión). Se comparan SIN el prefijo de idioma.
  * Las rutas /api/* sin sesión devuelven 401 JSON, nunca un redirect HTML.
  */
 const PUBLIC_PREFIXES = [
   "/login",
   "/register",
+  "/support",
   "/api/auth",
   "/api/health",
+  "/api/public",
+  "/api/whatsapp",
   "/_astro",
   "/_image",
   "/@vite",
@@ -52,15 +56,53 @@ function isPublic(pathname: string): boolean {
   );
 }
 
+function withLocale(response: Response, locale: Locale): Response {
+  const hardened = harden(response);
+  // El idioma se propaga a los enlaces de idioma sin pasar por el servidor.
+  hardened.headers.set("content-language", locale);
+  return hardened;
+}
+
+/**
+ * Localiza la URL de la petición:
+ * - `/en/projects` → renderiza `/projects` con `locals.locale = "en"`.
+ * - `/es/projects` → redirige a `/projects` (el español no lleva prefijo).
+ * - `/projects` → español por defecto.
+ *
+ * `context.rewrite()` vuelve a ejecutar el middleware con la URL interna
+ * (`/support`), así que el idioma se resuelve desde `originPathname` (la URL
+ * original, `/en/support`) para no perderlo en la reescritura.
+ */
 export const onRequest = defineMiddleware(async (context, next) => {
-  const { pathname } = context.url;
-  const isAuthPage = AUTH_PAGES.has(pathname);
+  const { pathname, search } = context.url;
+  const { locale } = stripLocale(context.originPathname || pathname);
+  const internalPath = stripLocale(pathname).pathname;
+  context.locals.locale = locale;
+
+  // El español nunca se prefija: canonicaliza `/es/...` → `/...`.
+  if (locale === defaultLocale && internalPath !== pathname) {
+    return harden(context.redirect(`${internalPath}${search}`, 301));
+  }
+
+  const isAuthPage = AUTH_PAGES.has(internalPath);
 
   if (
     context.request.method === "OPTIONS" ||
-    (isPublic(pathname) && !isAuthPage)
+    (isPublic(internalPath) && !isAuthPage)
   ) {
-    return harden(await next());
+    // Las páginas públicas también existen en `/ca`, `/en` y `/fr`; solo las
+    // rutas de API se sirven sin prefijo.
+    if (
+      !internalPath.startsWith("/api/") &&
+      locale !== defaultLocale &&
+      internalPath !== pathname
+    ) {
+      return withLocale(
+        await context.rewrite(`${internalPath}${search}`),
+        locale,
+      );
+    }
+    return withLocale(await next(), locale);
   }
 
   // Las páginas de login/registro resuelven la sesión para redirigir al panel
@@ -89,22 +131,36 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   if (isAuthPage) {
-    return harden(await next());
+    if (locale !== defaultLocale && internalPath !== pathname) {
+      return withLocale(
+        await context.rewrite(`${internalPath}${search}`),
+        locale,
+      );
+    }
+    return withLocale(await next(), locale);
   }
 
   if (authenticated) {
-    return harden(await next());
+    // Reescritura al idioma: la ruta interna no lleva prefijo.
+    if (locale !== defaultLocale && internalPath !== pathname) {
+      return withLocale(
+        await context.rewrite(`${internalPath}${search}`),
+        locale,
+      );
+    }
+    return withLocale(await next(), locale);
   }
 
-  if (pathname.startsWith("/api/")) {
-    return harden(
+  if (internalPath.startsWith("/api/")) {
+    return withLocale(
       new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { "content-type": "application/json" },
       }),
+      locale,
     );
   }
 
   // URLs limpias: nada de `?next=`. Tras entrar se va siempre al inicio.
-  return harden(context.redirect("/login"));
+  return harden(context.redirect(localizePath(locale, "/login")));
 });
