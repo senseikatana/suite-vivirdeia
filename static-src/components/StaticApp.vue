@@ -190,10 +190,9 @@ onMounted(() => {
   document.addEventListener("click", onClick);
   window.addEventListener("popstate", onPopState);
 
-  // Rutas protegidas: sin sesión local se va al login recordando el destino.
+  // Rutas protegidas: sin sesión local se va al login (sin parámetros).
   if (!user.value && !isAuthRoute.value) {
-    const next = path.value + search.value;
-    navigate(`/login?next=${encodeURIComponent(next)}`, true);
+    navigate("/login", true);
   } else if (user.value && isAuthRoute.value) {
     navigate("/", true);
   }
